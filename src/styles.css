@@ -1,5 +1,4 @@
 :root{color-scheme:dark;--g0:#1b1c1f;--g1:#25272b;--g2:#2f3136;--g3:#43464e;--g4:#565a64;--edge:#111215;--out:#151619;--line:#484b54;--ink:#f8f8fb;--dim:#babdc7;--acc:#b096ff;--hot:#cdbbff;--on:#17161f;--sun:#ffd95a;--rose:#ff8c9e;--head:178px}
-:root[data-theme=blue]{--acc:#63b5ff;--hot:#a3d5ff}
 *{box-sizing:border-box;min-width:0}html,body,#root{height:100%}
 body{margin:0;background:var(--g0);color:var(--ink);font:500 14px/1.25 "Baloo 2",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.4;cursor:default}
@@ -110,9 +109,8 @@ h2,.big,.brand b,.big-r>b,.ptop>b{font-weight:700}
 .brand svg{width:34px;height:34px;overflow:visible}.brand .body{fill:var(--acc)}.brand .eye,.brand .mouth{fill:var(--on)}.brand .kiln{transform-origin:16px 29px}.brand b{font-size:21px}
 .gen{border-radius:16px!important;font-weight:700;box-shadow:0 5px 0 color-mix(in srgb,var(--acc) 58%,#101014)}.gen:active:not(:disabled){transform:translateY(5px)!important;box-shadow:none}
 .pop .rnd .gen{background:var(--acc)}.big-r .gen{height:56px;font-size:21px}.gen .ic.tumble{animation:tumble .5s cubic-bezier(.3,1.5,.6,1)}@keyframes tumble{from{transform:rotate(-360deg) scale(.7)}}
-.swatch{width:30px;height:28px;border-radius:9px;border:0;padding:0;background:var(--g3);box-shadow:0 2px 0 var(--edge);display:inline-grid;place-items:center}.swatch i{width:16px;height:16px;border-radius:50%;background:var(--next);border:2px solid #fff}
 .simple .row.chords{height:78px}.simple .clip{justify-content:center}.simple .clip b{font-size:21px}
-.pick{background:var(--g1)}.cols{flex:0 1 316px;min-height:140px;padding:6px 6px 8px 4px;gap:12px;align-content:stretch;overflow:visible}.cols .chips{gap:13px}
+.pick{background:var(--g1)}.cols{flex:1 0 auto;padding:6px 6px 8px 4px;gap:12px;align-content:stretch;overflow:visible}.cols .chips{gap:13px}
 .cols .chip{flex:1 1 0;min-height:58px;max-height:138px;border-radius:18px;padding:8px 8px 8px 15px;font-size:24px;font-weight:700;line-height:1.05;background:var(--t);box-shadow:0 6px 0 color-mix(in srgb,var(--t) 58%,#101014)}.cols .chip:hover{background:color-mix(in srgb,var(--t) 82%,#fff)}.cols .chip:active{transform:translateY(6px);box-shadow:none}.cols .chip small{font-size:15px;font-weight:600}
 .cols .chip.live{transform:translateY(-4px);box-shadow:0 10px 0 color-mix(in srgb,var(--t) 58%,#101014),0 0 0 4px #fff}
 .pbot .btn{height:38px;padding:0 16px;font-size:16px;border-radius:12px}
@@ -134,5 +132,9 @@ h2,.big,.brand b,.big-r>b,.ptop>b{font-weight:700}
 /* Pads run four across in one flow, so phones never get tall uneven columns */
 .pick{padding-bottom:0}.cols{flex:none;container-type:inline-size;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 9px;padding:4px 2px 8px}.cols .chips{display:contents}
 .cols .chip{--room:calc((100cqi - 31px)/4 - 19px);min-height:58px;max-height:none;padding:8px 6px 8px 10px;font-size:clamp(11px,calc(var(--room)/var(--n)),20px)}.cols .chip small{font-size:clamp(9px,calc(var(--room)/var(--m)),14px)}
-.pbot{position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:9px 16px 11px;background:var(--g2);box-shadow:0 -1px 0 var(--edge)}}
+}
 @media(max-width:860px){.simple:not(.s-mix) .rows>.row:nth-child(n+3){display:none}.pbot:has(.btn){flex-wrap:nowrap;gap:8px}.pbot:has(.btn) .tip{display:none}.pbot>b{font-size:19px;white-space:nowrap}.pbot .btn{flex:1 1 0;font-size:14px;padding:0 8px;height:42px;display:block;overflow:hidden;text-overflow:ellipsis}}
+/* What you picked and its Add button stay pinned above the pads */
+.pbot{position:sticky;top:-14px;z-index:3;margin:0 -16px;padding:8px 16px;height:54px;flex-wrap:nowrap;background:var(--g2)}.pbot>.tip{overflow:hidden}.pick{padding-bottom:16px}
+@media(max-width:860px){.pbot{height:58px;line-height:1.2}.ptop .end{margin:0;min-height:34px;width:100%;display:flex;align-items:center}.ptop>.tip:not(.end){display:none}}
+@media(max-width:1180px){.ptop>.tip:not(.end){display:none}}

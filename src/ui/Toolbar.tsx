@@ -53,7 +53,7 @@ export function Volume() { const s = useS(); return <label className="vol" title
 export function Toolbar({ openProjects, openGenres, openHelp }: { openProjects: () => void; openGenres: () => void; openHelp: () => void }) {
   const s = useS(), d = s.doc, [name, setName] = useState<string | null>(null);
   const rename = () => { if (name !== null && name.trim() && name !== d.name) s.edit((x) => ({ ...x, name: name.trim().slice(0, 80) })); setName(null); };
-  const simple = s.view === 'simple', other = s.theme === 'purple' ? 'blue' : 'purple';
+  const simple = s.view === 'simple';
   return <header className={'bar' + (simple ? ' sb' : '')}>
     <div className="grp brand"><Mascot /><b title="Shape your sound.">ChordKiln</b></div>
     <div className="grp"><input id="project-name" className="name" aria-label="Project name" title="Project name" value={name ?? d.name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
@@ -71,6 +71,6 @@ export function Toolbar({ openProjects, openGenres, openHelp }: { openProjects: 
         <button onClick={go(() => exportFile('midi'))}><b>All tracks, MIDI</b><small>One file, each instrument on its own track</small></button>
         {d.tracks.map((t) => <button key={t.id} disabled={!trackNotes(d, t).length} onClick={go(() => exportFile('midi', [t.id], t.name))}><i style={{ background: t.color }} />{t.name} only, MIDI</button>)}
         <button onClick={go(() => { void saveNow(); return exportFile('project'); })}><b>Project file</b><small>Everything, to back up or open on another computer</small></button></>; }}</Menu>
-      <button type="button" className="btn view" title={simple ? 'Show every track, tool and setting' : 'Show just ideas, chords and notes'} onClick={() => s.set({ view: simple ? 'detailed' : 'simple', focus: 'clips', notes: new Set() })}>{simple ? 'Detailed view' : 'Simple view'}</button>{!simple && <><IBtn n="left" label="Show or hide the chord panel" on={s.left} onClick={() => s.set({ left: !s.left })} /><IBtn n="right" label="Show or hide the details panel" on={s.right} onClick={() => s.set({ right: !s.right })} /></>}<button type="button" className="swatch" title={`Switch to ${other}`} aria-label={`Switch to ${other} colors`} style={{ ['--next' as string]: other === 'blue' ? '#3f97ff' : '#9a78ff' }} onClick={() => s.set({ theme: other })}><i /></button><IBtn n="help" label="Shortcuts and tips" onClick={openHelp} /></div>
+      <button type="button" className="btn view" title={simple ? 'Show every track, tool and setting' : 'Show just ideas, chords and notes'} onClick={() => s.set({ view: simple ? 'detailed' : 'simple', focus: 'clips', notes: new Set() })}>{simple ? 'Detailed view' : 'Simple view'}</button>{!simple && <><IBtn n="left" label="Show or hide the chord panel" on={s.left} onClick={() => s.set({ left: !s.left })} /><IBtn n="right" label="Show or hide the details panel" on={s.right} onClick={() => s.set({ right: !s.right })} /></>}<IBtn n="help" label="Shortcuts and tips" onClick={openHelp} /></div>
   </header>;
 }

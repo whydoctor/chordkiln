@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { Clip, Doc, NoteEv, PPQ, emptyDoc } from './model';
 import { GenOptions } from './generate';
 import { Chord } from './theory/chords';
-import type { Theme } from './ui/theme';
 import { Voicing } from './theory/voicing';
 
 const LIMIT = 200;
@@ -15,7 +14,7 @@ export type Tool = 'draw' | 'select' | 'erase';
 export type Labels = 'names' | 'intervals' | 'degrees' | 'off';
 export interface Ui {
   track: string; clips: Set<string>; notes: Set<string>; focus: 'clips' | 'roll'; tool: Tool; snap: number; lock: boolean; ghosts: boolean; labels: Labels;
-  view: 'simple' | 'detailed'; theme: Theme;
+  view: 'simple' | 'detailed';
   playing: boolean; metro: boolean; master: number; tips: boolean; moveKey: boolean; left: boolean; right: boolean; rightTab: 'chord' | 'track'; pane: 'palette' | 'notes' | 'details';
   picked: Chord | null; nOct: number; nVoicing: Voicing; nInv: number | null; nVel: number; nLen: number; gen: GenOptions;
   toast: string; saved: 'saved' | 'saving' | 'off'; clipBoard: Clip[]; noteBoard: NoteEv[];
@@ -39,7 +38,7 @@ const tidy = (s: State, doc: Doc) => {
 export const useS = create<State>((set, get) => ({
   doc: first, past: [], future: [],
   track: first.tracks[0].id, clips: new Set(), notes: new Set(), focus: 'clips', tool: 'draw', snap: PPQ / 4, lock: false, ghosts: true, labels: 'names',
-  view: 'simple', theme: 'purple',
+  view: 'simple',
   playing: false, metro: false, master: 0.8, tips: true, moveKey: true, left: true, right: typeof innerWidth === 'undefined' || innerWidth > 1180 || innerWidth <= 860, rightTab: 'chord', pane: 'palette',
   picked: null, nOct: 4, nVoicing: 'close', nInv: null, nVel: 0.75, nLen: PPQ * 4, gen: { bars: 4, chords: true, melody: true, bass: true, arp: true, drums: true, style: 'any', append: false, play: true, bpm: null, mood: 'any', key: null, sounds: true }, toast: '', saved: 'saved', clipBoard: [], noteBoard: [],
   set: (u) => set(u),
