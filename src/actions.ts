@@ -126,7 +126,7 @@ export function stop() { engine.pause(); engine.position = S().doc.loop.on ? S()
 let last: Doc | null = null, t = 0;
 export async function saveNow(loud = false) {
   clearTimeout(t); t = 0; const d = S().doc;
-  try { if (last !== d) await saveProject(d); last = d; if (S().doc === d) S().set({ saved: 'saved' }); if (loud) S().say('Saved in this browser'); }
+  try { if (last !== d || loud) await saveProject(d); last = d; if (S().doc === d) S().set({ saved: 'saved' }); if (loud) S().say('Saved in this browser'); }
   catch { S().set({ saved: 'off' }); if (loud) S().say('This browser won’t store projects. Use Export to save a project file.'); }
 }
 export const markSaved = (d: Doc) => { last = d; };

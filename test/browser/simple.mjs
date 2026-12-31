@@ -1,9 +1,13 @@
 // The default view, from a first visit. Run like smoke.mjs.
 import { chromium } from 'playwright-core';
+import { openDemo } from './open.mjs';
 const exe = process.env.CHROME, url = process.env.URL ?? 'http://127.0.0.1:4173/', shots = process.env.SHOTS;
 const b = await chromium.launch({ executablePath: exe || undefined, channel: exe ? undefined : 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: 1440, height: 900 } }); const errs = [];
 p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text())); let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); if (!c) bad++; }, shot = (n) => shots && p.screenshot({ path: `${shots}/${n}.png` });
-await p.goto(url); await p.waitForSelector('.clip'); await p.waitForTimeout(300); await shot('s1'); const C = () => p.locator('.clip b').allTextContents(), B = (n) => p.getByRole('button', { name: n, exact: true });
+await p.goto(url); await p.waitForSelector('.arr'); await p.waitForTimeout(300);
+ok('first visit is blank', (await p.locator('.clip').count()) === 0 && (await p.locator('.mini path').evaluateAll((l) => l.every((x) => !x.getAttribute('d')))) && (await p.locator('#project-name').inputValue()) === 'Untitled'); await shot('b0');
+await p.getByRole('button', { name: 'Generate' }).click(); ok('Generate works from blank', (await p.locator('.clip').count()) > 0); await p.waitForTimeout(900); const kept = await p.locator('.clip b').allTextContents(); await p.reload(); await p.waitForSelector('.clip'); ok('your song comes back after a refresh', (await p.locator('.clip b').allTextContents()).join() === kept.join());
+await p.getByRole('button', { name: 'Projects', exact: true }).click(); await p.getByRole('button', { name: 'New blank project' }).click(); await p.waitForTimeout(200); await openDemo(p); await p.waitForTimeout(300); await shot('s1'); const C = () => p.locator('.clip b').allTextContents(), B = (n) => p.getByRole('button', { name: n, exact: true });
 ok('opens in simple view', await p.locator('.simple').isVisible());
 await p.locator('#g-style').selectOption('synthwave'); await B('Generate').click(); await p.waitForTimeout(500); ok('genre brings every part', (await p.locator('.th .tn b').allTextContents()).join() === 'Chords,Melody,Bass,Drums,Arp', (await p.locator('.th .tn b').allTextContents()).join());
 ok('no piano roll', (await p.locator('.rbox').count()) === 0); const vol = p.locator('.tv input').nth(2); await vol.focus(); await p.keyboard.press('ArrowLeft'); const v = await vol.inputValue(); await B('Generate').click(); await p.waitForTimeout(200); ok('rolling again keeps volume tweaks', (await vol.inputValue()) === v, v); await shot('s2');

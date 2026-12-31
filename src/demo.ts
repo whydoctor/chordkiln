@@ -1,5 +1,5 @@
 import { Doc, NoteEv, PPQ, emptyDoc, newClip, newTrack, uid } from './model';
-/** An original eight-bar sketch in D minor, so there is something to play on first open. */
+/** An original eight-bar sketch in D minor, opened from Projects. */
 export function demoDoc(): Doc {
   const d = emptyDoc('Demo sketch'), B = PPQ * 4, S = PPQ / 4;
   d.tonic = 2; d.scale = 'minor'; d.bpm = 96;
@@ -15,3 +15,5 @@ export function demoDoc(): Doc {
   d.tracks.push(newTrack('drums', 'Drums', 3, drums));
   return d;
 }
+const bare = (d: Doc) => JSON.stringify([d.name, d.bpm, d.tonic, d.scale, d.clips.map((c) => [c.root, c.q, c.d]), d.tracks.map((t) => t.notes.map((n) => [n.p, n.t, n.d]))]);
+export const untouchedDemo = (d: Doc) => bare(d) === bare(demoDoc());

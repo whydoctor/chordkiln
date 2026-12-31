@@ -1,5 +1,6 @@
 // Run with: npm run build && npm run preview (in another terminal), then: npm run test:browser
 import { chromium } from 'playwright-core';
+import { openDemo } from './open.mjs';
 import fs from 'node:fs';
 import MidiPkg from '@tonejs/midi';
 const exe = process.env.CHROME, url = process.env.URL ?? 'http://127.0.0.1:4173/', shots = process.env.SHOTS;
@@ -12,7 +13,7 @@ p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() 
 let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); if (!c) bad++; };
 const shot = (n) => shots && p.screenshot({ path: `${shots}/${n}.png` });
 await p.addInitScript(() => { try { if (!localStorage.getItem('chordkiln-prefs')) localStorage.setItem('chordkiln-prefs', '{"view":"detailed"}'); } catch {} });
-await p.goto(url); await p.waitForSelector('.clip'); await p.waitForTimeout(400); await shot('1-open');
+await p.goto(url); await openDemo(p); await p.waitForTimeout(400); await shot('1-open');
 const clips = () => p.locator('.clip b').allTextContents(), N = () => p.locator('.clip').count();
 const roll = async () => { const c = p.locator('.rbox canvas'), r = await c.boundingBox(); return { c, r }; }, count = async () => +(await p.locator('.rbox canvas').getAttribute('aria-label')).match(/, (\d+) notes/)[1];
 ok('demo opens', (await N()) === 8, (await clips()).join(' '));

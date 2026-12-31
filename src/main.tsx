@@ -4,9 +4,9 @@ import '@fontsource/baloo-2/latin-600.css';
 import '@fontsource/baloo-2/latin-700.css';
 import './styles.css';
 import { autosave, markSaved, saveNow } from './actions';
-import { demoDoc } from './demo';
+import { untouchedDemo } from './demo';
 import { engine } from './engine';
-import { Doc, parseDoc } from './model';
+import { Doc, emptyDoc, parseDoc } from './model';
 import { hosted, lastProject } from './storage';
 import { useS } from './store';
 import { App } from './ui/App';
@@ -17,8 +17,11 @@ async function start(kept?: { doc?: unknown }) {
   try { if (kept?.doc) doc = parseDoc(kept.doc); } catch { /* fall through to storage */ }
   const fromStore = !doc;
   if (!doc) try { doc = await Promise.race([lastProject(), new Promise<null>((r) => setTimeout(r, 2500, null))]); } catch { useS.setState({ saved: 'off' }); }
-  if (doc && fromStore) markSaved(doc);
-  useS.getState().load(doc ?? demoDoc());
+  // Earlier versions opened on a demo. Anyone who never touched it gets the blank start too, once.
+  try { if (!localStorage.getItem('chordkiln-blank')) { localStorage.setItem('chordkiln-blank', '1'); if (doc && fromStore && untouchedDemo(doc)) doc = null; } } catch { /* optional */ }
+  const blank = !doc; doc ??= emptyDoc();
+  if (blank || fromStore) markSaved(doc); // a blank song isn't stored until something is added
+  useS.getState().load(doc);
   try { const p = JSON.parse(localStorage.getItem('chordkiln-prefs') ?? '{}'), cur = useS.getState() as any, ok: any = {}; for (const k of PREFS) if (k in p && (typeof p[k] === typeof cur[k] || k === 'nInv')) ok[k] = k === 'gen' ? { ...cur.gen, ...p.gen } : p[k]; if (ok.view !== 'detailed') delete ok.view; useS.setState(ok); } catch { /* preferences are optional */ }
   engine.volume = useS.getState().master;
   engine.connect(() => useS.getState().doc, () => useS.getState().metro, () => useS.getState().set({ playing: false }));

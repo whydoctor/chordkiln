@@ -1,9 +1,10 @@
 // On phones and short windows, no chord may be cut off and the Add button must stay reachable. Run like smoke.mjs.
 import { chromium } from 'playwright-core';
+import { openDemo } from './open.mjs';
 const exe = process.env.CHROME, url = process.env.URL ?? 'http://127.0.0.1:4173/', shots = process.env.SHOTS;
 const b = await chromium.launch({ executablePath: exe || undefined, channel: exe ? undefined : 'chrome', ignoreDefaultArgs: ['--hide-scrollbars'] }); let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); if (!c) bad++; };
 for (const isMobile of [true, false]) for (const [w, h] of [[390, 844], [390, 660], [360, 560], [600, 700], [1000, 620], [1440, 760]]) {
-  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: isMobile, isMobile }), p = await c.newPage(); await p.goto(url); await p.waitForSelector('.clip'); if (w <= 860) await p.locator('.panes button').nth(1).click(); await p.waitForTimeout(400);
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: isMobile, isMobile }), p = await c.newPage(); await p.goto(url); await openDemo(p); if (w <= 860) await p.locator('.panes button').nth(1).click(); await p.waitForTimeout(400);
   const idle = await p.evaluate(() => { const t = document.querySelector('.pbot .tip'); const g = document.createRange(), f = document.querySelector('.pbot').getBoundingClientRect(); g.selectNodeContents(t); const q = g.getBoundingClientRect(); return q.top >= f.top - 1 && q.bottom <= f.bottom + 1 && q.right <= f.right; }), y0 = (await p.locator('.cols').boundingBox()).y;
   const strip = await p.evaluate(() => { const s = document.querySelector('.scroller'); return s.getBoundingClientRect().top + s.clientHeight - document.querySelector('.clip').getBoundingClientRect().bottom; });
   await p.locator('.clip').first().click(); await p.locator('.cols .chip').first().click(); const still = Math.abs((await p.locator('.cols').boundingBox()).y - y0) < 1, out = [];

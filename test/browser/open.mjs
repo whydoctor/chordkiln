@@ -1,0 +1,2 @@
+// The app opens blank, so tests that need music load the demo the way a person would.
+export async function openDemo(p) { await p.waitForSelector('.arr'); if (await p.locator('.clip').count()) return; await p.getByRole('button', { name: 'Projects', exact: true }).click(); await p.getByRole('button', { name: 'Open the demo' }).click(); await p.waitForSelector('.clip'); await p.waitForTimeout(700); }
