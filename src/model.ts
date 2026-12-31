@@ -10,7 +10,7 @@ export interface NoteEv { id: string; p: number; t: number; d: number; v: number
 export interface Clip { id: string; d: number; root: string | null; q: string; bass: string | null; inv: number | null; voicing: Voicing; oct: number; v: number; custom: number[] | null }
 export interface Track { id: string; name: string; kind: 'chords' | 'notes' | 'drums'; color: string; inst: string; params: Params; vol: number; pan: number; mute: boolean; solo: boolean; ch: number; notes: NoteEv[]; /** Which generated part this track holds. */ role?: Role; /** The genre whose sound it was last given. */ style?: string }
 export type Role = 'melody' | 'bass' | 'arp' | 'drums'
-export interface Doc { schema: number; id: string; name: string; tonic: number; scale: string; bpm: number; num: number; den: number; smooth: boolean; bassNote: boolean; loop: { on: boolean; a: number; b: number }; clips: Clip[]; tracks: Track[]; /** What the last generated idea was based on. */ made?: { style: string; mood: string | null } }
+export interface Doc { schema: number; id: string; name: string; tonic: number; scale: string; bpm: number; num: number; den: number; smooth: boolean; bassNote: boolean; /** Repeats the whole song. a and b are left over from an earlier version. */ loop: { on: boolean; a: number; b: number }; clips: Clip[]; tracks: Track[]; /** What the last generated idea was based on. */ made?: { style: string; mood: string | null } }
 
 let n = 0;
 export const uid = () => Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6);

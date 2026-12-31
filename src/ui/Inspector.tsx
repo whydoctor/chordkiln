@@ -1,6 +1,6 @@
 import { DEFAULTS, Params } from '../presets';
 import { COLORS, Clip, PPQ, Track, beatTicks, chordOf, keyOf, mapClips, mapTrack, splitClip, transposeClips, uid, voicings } from '../model';
-import { auditionClip, copy, deleteSelection, duplicate, loopSelection } from '../actions';
+import { auditionClip, copy, deleteSelection, duplicate } from '../actions';
 import { useS } from '../store';
 import { QUALITIES, analyze, chordName, chordNotes, explain, quality } from '../theory/chords';
 import { chroma, ivLabel, pretty, spell } from '../theory/scales';
@@ -31,7 +31,7 @@ function ChordTab() {
       <Slider label="Velocity" value={one.v} min={0.05} max={1} fmt={(n) => String(Math.round(n * 127))} apply={(x, n) => mapClips(x, ids, (c) => ({ ...c, v: n }))} /></>}
     <Field label="Length"><select id="i-len" value={one.d} onChange={(e) => s.edit((x) => mapClips(x, ids, (c) => ({ ...c, d: +e.target.value })))}>{lens.map((n) => <option key={n} value={n}>{+(n / beat).toFixed(2)} {n === beat ? 'beat' : 'beats'}</option>)}</select></Field>
     <div className="acts wrap">{ch && <><button className="btn" onClick={() => { s.edit((x) => transposeClips(x, ids, -1)); auditionClip(one.id); }}>Down ½ step</button><button className="btn" onClick={() => { s.edit((x) => transposeClips(x, ids, 1)); auditionClip(one.id); }}>Up ½ step</button></>}
-      <button className="btn" onClick={() => { s.set({ focus: 'clips' }); duplicate(); }}>Duplicate</button>{sel.length === 1 && <button className="btn" onClick={() => s.edit((x) => splitClip(x, one.id))}>Split</button>}<button className="btn" onClick={() => { s.set({ focus: 'clips' }); copy(); }}>Copy</button><button className="btn" onClick={loopSelection}>Loop</button><button className="btn" onClick={() => { s.set({ focus: 'clips' }); deleteSelection(); }}>Delete</button></div>
+      <button className="btn" onClick={() => { s.set({ focus: 'clips' }); duplicate(); }}>Duplicate</button>{sel.length === 1 && <button className="btn" onClick={() => s.edit((x) => splitClip(x, one.id))}>Split</button>}<button className="btn" onClick={() => { s.set({ focus: 'clips' }); copy(); }}>Copy</button><button className="btn" onClick={() => { s.set({ focus: 'clips' }); deleteSelection(); }}>Delete</button></div>
     <Lead /></>;
 }
 function Lead() {

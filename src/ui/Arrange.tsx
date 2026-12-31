@@ -6,6 +6,7 @@ import { engine } from '../engine';
 import { useS } from '../store';
 import { analyze, chordName, chordNotes } from '../theory/chords';
 import { chroma, pretty } from '../theory/scales';
+import { follower } from './follow';
 import { nameWidth, tint } from './theme';
 import { IBtn, Menu, Slider, drag } from './bits';
 
@@ -26,16 +27,18 @@ let lit = '';
 export function Arrange({ simple }: { simple?: boolean }) {
   const s = useS(), d = s.doc, [z, setZ] = useState(() => (innerWidth < 700 ? 0.04 : 0.058)), box = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null);
   const [drop, setDrop] = useState<{ i: number; rep: boolean } | null>(null), st = starts(d.clips), key = keyOf(d), end = viewEnd(d), bar = barTicks(d), beat = beatTicks(d), W = end * z, vo = voicings(d);
-  useEffect(() => { let id = 0; const f = () => { const x = engine.now() * z; if (head.current) head.current.style.transform = `translateX(${x}px)`; const b = box.current; light(b); if (b && engine.playing) { const lead = (b.querySelector('.th') as HTMLElement)?.offsetWidth ?? 0, w = b.clientWidth - lead; if (x > b.scrollLeft + w - 30 || x < b.scrollLeft) b.scrollLeft = Math.max(0, x - 40); } id = requestAnimationFrame(f); }; f(); return () => cancelAnimationFrame(id); }, [z]);
+  useEffect(() => { let id = 0; const fol = box.current && follower(box.current); const f = () => { const x = engine.now() * z; if (head.current) head.current.style.transform = `translateX(${x}px)`; const b = box.current; light(b); if (b && engine.playing) fol!.keep(x, b.clientWidth - ((b.querySelector('.th') as HTMLElement)?.offsetWidth ?? 0), 40); id = requestAnimationFrame(f); }; f(); return () => { cancelAnimationFrame(id); fol?.stop(); }; }, [z]);
   const tickAt = (e: { clientX: number }, el: Element) => Math.max(0, (e.clientX - el.getBoundingClientRect().left) / z);
   const where = (tick: number, forMove = false) => { let i = d.clips.length; for (let k = 0; k < d.clips.length; k++) { const f = (tick - st[k]) / d.clips[k].d; if (f < 1) { if (!forMove && f > 0.25 && f < 0.75) return { i: k, rep: true }; i = f < 0.5 ? k : k + 1; break; } } return { i, rep: false }; };
   const lane = useRef<HTMLDivElement>(null);
 
+  /** Click or drag to move through the song. While playing, a drag jumps once, on release. */
   const ruler = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = e.currentTarget, x0 = e.clientX, a = tickAt(e, el), base = d; let moved = false; el.setPointerCapture(e.pointerId);
-    el.onpointermove = (m) => { if (Math.abs(m.clientX - x0) > 6) moved = true; if (!moved) return; const b = Math.min(end, tickAt(m, el)), lo = Math.floor(Math.min(a, b) / beat) * beat, hi = Math.max(lo + beat, Math.ceil(Math.max(a, b) / beat) * beat); s.preview({ ...base, loop: { on: true, a: lo, b: hi } }); };
-    el.onpointerup = el.onpointercancel = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; if (moved) s.settle(base); else engine.seek(snapTo(a, beat)); };
+    if (e.button || e.pointerType === 'touch') return; const el = e.currentTarget, go = (m: { clientX: number }) => engine.seek(Math.min(end, Math.floor(tickAt(m, el) / beat) * beat)); el.setPointerCapture(e.pointerId); let last: PointerEvent | null = null; go(e);
+    el.onpointermove = (m) => { last = m; if (!engine.playing) go(m); };
+    el.onpointerup = el.onpointercancel = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; if (engine.playing && last) go(last); };
   };
+  const tap = (e: React.MouseEvent<HTMLElement>) => { if ((e.nativeEvent as PointerEvent).pointerType === 'touch') engine.seek(Math.floor(tickAt(e, e.currentTarget) / beat) * beat); };
   const clipDown = (e: React.PointerEvent<HTMLElement>, id: string, edge: boolean) => {
     if (e.button) return; e.stopPropagation(); const el = e.currentTarget, x0 = e.clientX, base = useS.getState().doc; el.setPointerCapture(e.pointerId);
     let ids = new Set(s.clips); if (e.shiftKey || e.ctrlKey || e.metaKey) { ids.has(id) ? ids.delete(id) : ids.add(id); } else if (!ids.has(id) || edge) ids = new Set([id]);
@@ -60,7 +63,7 @@ export function Arrange({ simple }: { simple?: boolean }) {
     <div className="scroller" ref={box} onWheel={(e) => { if (e.ctrlKey || e.metaKey) zoom(e.deltaY < 0 ? 1.12 : 0.89); }}>
       <div className="rows" style={{ width: `calc(var(--head) + ${W}px)` }}>
         <div className="row rul"><div className="th tools"><Menu label="Add track">{(close) => Object.entries(DEFAULTS).map(([id, p]) => <button key={id} onClick={() => { const t = newTrack(id, p.name, d.tracks.length); s.edit((x) => ({ ...x, tracks: [...x.tracks, t] })); s.set({ track: t.id, focus: 'roll', rightTab: 'track', notes: new Set() }); close(); }}>{p.name}</button>)}</Menu><IBtn n="minus" label="Zoom timeline out" onClick={() => zoom(0.8)} /><IBtn n="plus" label="Zoom timeline in" onClick={() => zoom(1.25)} /></div>
-          <div className="ruler" title="Click to move the playhead. Drag to mark a loop." onPointerDown={ruler}>{Array.from({ length: Math.ceil(end / bar) }, (_, i) => i % every === 0 && <span key={i} style={{ left: i * bar * z }}>{i + 1}</span>)}<i className={'loop' + (d.loop.on ? ' on' : '')} style={{ left: d.loop.a * z, width: (d.loop.b - d.loop.a) * z }} /></div></div>
+          <div className="ruler" title="Click to jump to that part of the song" onPointerDown={ruler} onClick={tap}>{Array.from({ length: Math.ceil(end / bar) }, (_, i) => i % every === 0 && <span key={i} style={{ left: i * bar * z }}>{i + 1}</span>)}</div></div>
         <div className="row chords">{header(d.tracks[0])}
           <div className="lane" ref={lane} style={grid} onPointerDown={() => s.set({ clips: new Set(), focus: 'clips' })} onDragOver={(e) => { if (drag.chord) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setDrop(where(tickAt(e, e.currentTarget))); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrop(null); }} onDrop={(e) => { e.preventDefault(); const w = where(tickAt(e, e.currentTarget)); if (drag.chord) addChord(drag.chord, w.i, w.rep); drag.chord = null; setDrop(null); }}>
             {d.clips.map((c, i) => { const ch = chordOf(c), w = c.d * z, a = ch && analyze(ch, key, vo[i].inversion); return <div key={c.id} role="button" tabIndex={0} aria-pressed={s.clips.has(c.id)} aria-label={ch ? `${chordName(ch)}, ${a!.roman}, ${c.d / beat} beats` : 'Rest'} className={`clip${ch ? '' : ' rest'}${a && !a.inKey ? ' out' : ''}${s.clips.has(c.id) ? ' sel' : ''}`} style={{ left: st[i] * z, width: w - 4, ...(ch ? { ...tint(ch, d.tonic), ...nameWidth(chordName(ch)) } : {}) }} title={ch ? chordNotes(ch).map(pretty).join(' ') : 'Rest'} onPointerDown={(e) => clipDown(e, c.id, false)} onKeyDown={(e) => { if (e.key === 'Enter') { s.set({ clips: new Set([c.id]), focus: 'clips', rightTab: 'chord' }); auditionClip(c.id); } }}>
@@ -68,7 +71,7 @@ export function Arrange({ simple }: { simple?: boolean }) {
             {!d.clips.length && <p className="empty">{simple ? 'Press Generate for an idea, or pick a chord below and press Add.' : 'Drag a chord here, double-click one in the chord panel, or press Random or Genres.'}</p>}
             {drop && <i className={'drop' + (drop.rep ? ' rep' : '')} style={{ left: dropX!, width: drop.rep ? d.clips[drop.i].d * z - 2 : 3 }} />}
           </div></div>
-        {d.tracks.slice(1).map((t) => <div className="row" key={t.id}>{header(t)}<div className="lane" style={{ ...grid, cursor: simple ? 'default' : undefined }} onPointerDown={() => { if (!simple) selTrack(t); }}><Mini d={d} t={t} z={z} /></div></div>)}
+        {d.tracks.slice(1).map((t) => <div className="row" key={t.id}>{header(t)}<div className="lane" style={{ ...grid, }} title={simple ? 'Click to jump to that part of the song' : undefined} onClick={(e) => { if (simple) engine.seek(Math.floor(tickAt(e, e.currentTarget) / beat) * beat); }} onPointerDown={() => { if (!simple) selTrack(t); }}><Mini d={d} t={t} z={z} /></div></div>)}
         <div className="phwrap"><div className="ph" ref={head} /></div>
       </div>
     </div>

@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test:browser": "node test/browser/simple.mjs && node test/browser/surprise.mjs && node test/browser/still.mjs && node test/browser/phone.mjs && node test/browser/smoke.mjs"
+    "test:browser": "node test/browser/simple.mjs && node test/browser/surprise.mjs && node test/browser/still.mjs && node test/browser/phone.mjs && node test/browser/follow.mjs && node test/browser/smoke.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {

@@ -71,8 +71,7 @@ class Engine {
 
   play(from: number) {
     const c = this.start(), d = this.getDoc(); this.silence();
-    if (d.loop.on && from >= d.loop.b) from = d.loop.a;
-    if (!d.loop.on && from >= songEnd(d)) from = 0;
+    if (from >= songEnd(d)) from = 0;
     this.spt = this.tickSec(d); this.cur = { tick: from, time: c.currentTime + 0.06 }; this.marks = [this.cur]; this.position = from; this.fresh = true; this.playing = true; this.sync(d);
     if (!this.ticker) { try { this.ticker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),30)'], { type: 'text/javascript' }))); this.ticker.onmessage = () => this.pump(); this.ticker.onerror = () => this.fallback(); } catch { this.fallback(); } }
     this.pump();
@@ -92,7 +91,7 @@ class Engine {
     if (!this.playing || !this.ctx) return;
     const d = this.getDoc(), c = this.ctx;
     if (this.cur.time < c.currentTime) this.cur = { tick: this.cur.tick, time: c.currentTime + 0.02 }; // after a stall, resume rather than rush
-    const r = advance(this.cur, c.currentTime + AHEAD, this.spt, d.loop.on ? d.loop : null, songEnd(d));
+    const r = advance(this.cur, c.currentTime + AHEAD, this.spt, d.loop.on ? { a: 0, b: songEnd(d) } : null, songEnd(d));
     for (const s of r.slices) {
       if (s.jumped) this.marks = [...this.marks.slice(-3), { tick: s.from, time: s.time }];
       const held = this.fresh || s.jumped; this.fresh = false;

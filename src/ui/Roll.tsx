@@ -8,6 +8,7 @@ import { Chord, chordName, quality } from '../theory/chords';
 import { chroma, degreeLabel, ivLabel, mod12, pretty, semis, spell } from '../theory/scales';
 import { viewEnd } from './Arrange';
 import { IBtn } from './bits';
+import { follower } from './follow';
 import { chordColor, colors } from './theme';
 
 const KEY = 58, RUL = 18, TOP = 40, VEL = 64, HI = 108, LO = 21;
@@ -52,7 +53,6 @@ export function Roll() {
     for (const n of notes) { if (n.t > t1 || n.t < t0 - 200) continue; const h = n.v * (VEL - 10), x = X(n.t); g.fillStyle = st.notes.has(n.id) ? '#fff' : tr.color; g.fillRect(x, H - h, 3, h); g.fillRect(x, H - h, 8, 3); } g.restore();
     // ruler and chord strip
     g.fillStyle = P.g1; g.fillRect(0, 0, W, TOP); g.save(); g.beginPath(); g.rect(KEY, 0, W, TOP); g.clip();
-    if (d.loop.on) { g.fillStyle = P.acc; g.fillRect(X(d.loop.a), 0, (d.loop.b - d.loop.a) * zx, 5); }
     g.fillStyle = P.dim; const ev = Math.max(1, Math.ceil(26 / (bar * zx))); for (let k = Math.floor(t0 / bar); k * bar <= t1; k++) if (k % ev === 0) g.fillText(String(k + 1), X(k * bar) + 4, 10);
     d.clips.forEach((cl, i) => { const ch = chordOf(cl); if (ss[i] > t1 || ss[i] + cl.d < t0) return; const x = X(ss[i]), w = cl.d * zx - 1; g.fillStyle = ch ? chordColor(ch, d.tonic) : P.g3; box4(g, x + 1, RUL, w - 1, TOP - RUL - 1, 6); g.fill(); if (st.clips.has(cl.id)) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1; } if (ch && w > 16) { g.save(); g.beginPath(); g.rect(x, RUL, w - 2, 22); g.clip(); g.fillStyle = P.on; g.font = '700 14px "Barlow Semi Condensed",sans-serif'; g.fillText(chordName(ch), Math.max(x, KEY) + 6, RUL + 11); g.restore(); } }); g.restore();
     // keys
@@ -64,14 +64,14 @@ export function Roll() {
     const px = X(now); if (px >= KEY) { g.fillStyle = '#fff'; g.fillRect(px, 0, 1.5, H); }
   };
   useEffect(() => {
-    const b = box.current!, c = cv.current!; let id = 0, seen = -1;
+    const b = box.current!, c = cv.current!, fol = follower(b); let id = 0, seen = -1;
     const fit = () => { const dpr = devicePixelRatio || 1; v.W = b.clientWidth; v.H = b.clientHeight; c.width = v.W * dpr; c.height = v.H * dpr; c.style.width = v.W + 'px'; c.style.height = v.H + 'px'; size(); };
     const ro = new ResizeObserver(fit); ro.observe(b); fit();
     const un = useS.subscribe((a, o) => { if (a.doc !== o.doc || a.track !== o.track) size(); v.dirty = true; });
-    const loop = () => { const n = engine.now(); if (n !== seen) { seen = n; v.dirty = true; if (engine.playing) { const x = n * v.zx - b.scrollLeft, w = v.W - KEY; if (x > w - 20 || x < 0) b.scrollLeft = Math.max(0, n * v.zx - 30); } } if (v.dirty) { v.dirty = false; draw(); } id = requestAnimationFrame(loop); }; loop();
+    const loop = () => { const n = engine.now(); if (n !== seen) { seen = n; v.dirty = true; if (engine.playing) fol.keep(n * v.zx, v.W - KEY, 30); } if (v.dirty) { v.dirty = false; draw(); } id = requestAnimationFrame(loop); }; loop();
     const wheel = (e: WheelEvent) => { if (!(e.ctrlKey || e.metaKey || e.altKey)) return; e.preventDefault(); zoom(e.altKey ? 1 : e.deltaY < 0 ? 1.12 : 0.89, e.altKey ? (e.deltaY < 0 ? 1 : -1) : 0, e.offsetX - KEY); };
     b.addEventListener('wheel', wheel, { passive: false }); void document.fonts?.ready.then(() => { v.dirty = true; });
-    return () => { ro.disconnect(); un(); cancelAnimationFrame(id); b.removeEventListener('wheel', wheel); };
+    return () => { ro.disconnect(); un(); fol.stop(); cancelAnimationFrame(id); b.removeEventListener('wheel', wheel); };
   }, []);
   useEffect(() => { const l = trackNotes(S().doc, curTrack()), b = box.current; size(); if (b) { if (drums) b.scrollTop = 0; else { const m = l.length ? (Math.min(...l.map((n) => n.p)) + Math.max(...l.map((n) => n.p))) / 2 : 64; b.scrollTop = (HI - m) * v.zy - (b.clientHeight - TOP - VEL) / 2; } } }, [s.track, s.doc.id]);
   const zoom = (f: number, dy = 0, at = 200) => { const b = box.current!, tk = (b.scrollLeft + at) / v.zx, mid = (b.scrollTop + (v.H - TOP - VEL) / 2) / rowH(); v.zx = Math.min(0.8, Math.max(0.02, v.zx * f)); v.zy = Math.min(28, Math.max(7, v.zy + dy)); size(); b.scrollLeft = tk * v.zx - at; if (dy) b.scrollTop = mid * rowH() - (v.H - TOP - VEL) / 2; };

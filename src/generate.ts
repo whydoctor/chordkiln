@@ -181,7 +181,7 @@ export function generate(doc: Doc, o: GenOptions, style: Partial<Clip> = {}, r: 
     const made = swing(raw, g, from, end);
     d = mapTrack(d2, t.id, (x) => ({ ...outfit(x, g?.[part]), role: part, notes: o.append ? [...x.notes, ...made] : made }));
   }
-  if (o.play) d = { ...d, loop: { on: true, a: from, b: to } };
+  if (o.play) d = { ...d, loop: { ...d.loop, on: true } };
   return { doc: d, from, to };
 }
 

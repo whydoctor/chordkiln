@@ -71,11 +71,7 @@ export function duplicate() {
   else placeClips(s.doc.clips.filter((c) => s.clips.has(c.id)));
 }
 export function selectAll() { const s = S(); if (s.focus === 'roll') s.set({ notes: new Set(trackNotes(s.doc, curTrack()).map((n) => n.id)) }); else s.set({ clips: new Set(s.doc.clips.map((c) => c.id)) }); }
-export function loopSelection() {
-  const s = S(), st = starts(s.doc.clips); let a = Infinity, b = 0; s.doc.clips.forEach((c, i) => { if (s.clips.has(c.id)) { a = Math.min(a, st[i]); b = Math.max(b, st[i] + c.d); } });
-  if (b) { s.edit((d) => ({ ...d, loop: { on: true, a, b } })); engine.seek(a); }
-}
-export function toggleLoop() { const s = S(); s.edit((d) => ({ ...d, loop: d.loop.on ? { ...d.loop, on: false } : { on: true, a: d.loop.a, b: d.loop.b } })); }
+export function toggleLoop() { S().edit((d) => ({ ...d, loop: { ...d.loop, on: !d.loop.on } })); }
 /** Copies the chord voicings to a normal track where each note can be moved and resized freely. */
 export function chordsToTrack(make: (notes: NoteEv[], d: Doc) => Doc['tracks'][number]) { const s = S(), notes = trackNotes(s.doc, chordsTrack()).map((n) => ({ ...n, id: uid() })); if (!notes.length) return s.say('Add a chord first.'); const t = make(notes, s.doc); s.edit((d) => ({ ...d, tracks: [...d.tracks, t] })); s.set({ track: t.id, notes: new Set(), focus: 'roll' }); s.say(`Copied chords to “${t.name}”`); }
 
@@ -121,7 +117,7 @@ export function togglePlay() {
   if (!songEnd(s.doc)) return s.say('Nothing to play yet. Add a chord or draw a note.');
   engine.play(engine.position); s.set({ playing: true });
 }
-export function stop() { engine.pause(); engine.position = S().doc.loop.on ? S().doc.loop.a : 0; S().set({ playing: false }); }
+export function stop() { engine.pause(); engine.position = 0; S().set({ playing: false }); }
 
 let last: Doc | null = null, t = 0;
 export async function saveNow(loud = false) {
