@@ -129,3 +129,10 @@ h2,.big,.brand b,.big-r>b,.ptop>b{font-weight:700}
 .rnd .in{display:grid;line-height:1.2}.rnd .in small{font-weight:500}.rnd .in span,.got b,.got span,.rnd .chk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.big-r .in small{font-size:14px}
 .rnd .len{height:34px}.rnd .hint{white-space:nowrap;height:16px;margin:-7px 0 0 53px;flex-basis:auto}.big-r .hint{margin-top:-10px}.rnd .auto{color:var(--ink)}.rnd .note2{height:34px;overflow:hidden}
 .saved:not(.off){flex:none;width:22px;text-align:center;padding:0}
+@media(max-width:860px){
+.simple:not(.s-mix) .arr{height:122px}.simple .scroller{scrollbar-width:none}.simple .scroller::-webkit-scrollbar{display:none}
+/* Pads run four across in one flow, so phones never get tall uneven columns */
+.pick{padding-bottom:0}.cols{flex:none;container-type:inline-size;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 9px;padding:4px 2px 8px}.cols .chips{display:contents}
+.cols .chip{--room:calc((100cqi - 31px)/4 - 19px);min-height:58px;max-height:none;padding:8px 6px 8px 10px;font-size:clamp(11px,calc(var(--room)/var(--n)),20px)}.cols .chip small{font-size:clamp(9px,calc(var(--room)/var(--m)),14px)}
+.pbot{position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:9px 16px 11px;background:var(--g2);box-shadow:0 -1px 0 var(--edge)}}
+@media(max-width:860px){.simple:not(.s-mix) .rows>.row:nth-child(n+3){display:none}.pbot:has(.btn){flex-wrap:nowrap;gap:8px}.pbot:has(.btn) .tip{display:none}.pbot>b{font-size:19px;white-space:nowrap}.pbot .btn{flex:1 1 0;font-size:14px;padding:0 8px;height:42px;display:block;overflow:hidden;text-overflow:ellipsis}}
