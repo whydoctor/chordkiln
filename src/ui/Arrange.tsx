@@ -8,6 +8,7 @@ import { analyze, chordName, chordNotes } from '../theory/chords';
 import { pretty } from '../theory/scales';
 import { IBtn, Menu, Slider, drag, toneClass } from './bits';
 
+const ROLE = { melody: 'Melody', bass: 'Bass', arp: 'Arp', drums: 'Drums' };
 export const viewEnd = (d: Doc) => Math.max(songEnd(d) + barTicks(d) * 2, barTicks(d) * 8);
 function Mini({ d, t, z }: { d: Doc; t: Track; z: number }) {
   const notes = trackNotes(d, t);
@@ -41,8 +42,10 @@ export function Arrange({ simple }: { simple?: boolean }) {
   const selTrack = (t: Track) => s.set({ track: t.id, notes: new Set(), focus: t.kind === 'chords' ? 'clips' : 'roll', rightTab: 'track' });
   const dropX = drop && (drop.rep ? st[drop.i] : drop.i < st.length ? st[drop.i] : clipsEnd(d.clips)) * z;
   const zoom = (f: number) => setZ((v) => Math.min(0.4, Math.max(0.015, v * f)));
-  const header = (t: Track) => <div className={'th' + (t.id === s.track ? ' on' : '')} style={{ ['--c' as string]: t.color }}><div className="tl"><button className="tn" title={`${t.name}: ${DEFAULTS[t.inst].name}`} onClick={() => selTrack(t)} aria-pressed={t.id === s.track}><b>{t.name}</b></button><Slider cls="tv" label={`${t.name} volume`} title={`${t.name} volume, ${t.vol.toFixed(1)} dB`} value={t.vol} min={-40} max={6} step={0.5} fmt={(n) => (n > 0 ? '+' : '') + Math.round(n)} apply={(x, n) => mapTrack(x, t.id, (y) => ({ ...y, vol: n }))} /></div>
-    <button className={'ms' + (t.mute ? ' m' : '')} aria-pressed={t.mute} title={`Mute ${t.name}`} aria-label={`Mute ${t.name}`} onClick={() => s.edit((x) => mapTrack(x, t.id, (y) => ({ ...y, mute: !y.mute })))}>M</button><button className={'ms' + (t.solo ? ' s' : '')} aria-pressed={t.solo} title={`Solo ${t.name}`} aria-label={`Solo ${t.name}`} onClick={() => s.edit((x) => mapTrack(x, t.id, (y) => ({ ...y, solo: !y.solo })))}>S</button></div>;
+  const volume = (t: Track) => <Slider cls="tv" label={`${t.name} volume`} title={`${t.name} volume, ${t.vol.toFixed(1)} dB`} value={t.vol} min={-40} max={6} step={0.5} fmt={(n) => (n > 0 ? '+' : '') + Math.round(n)} apply={(x, n) => mapTrack(x, t.id, (y) => ({ ...y, vol: n }))} />;
+  const mute = (t: Track) => <button className={'ms' + (t.mute ? ' m' : '')} aria-pressed={t.mute} title={`Mute ${t.name}`} aria-label={`Mute ${t.name}`} onClick={() => s.edit((x) => mapTrack(x, t.id, (y) => ({ ...y, mute: !y.mute })))}>M</button>;
+  const header = (t: Track) => simple ? <div className="th" style={{ ['--c' as string]: t.color }}><div className="tl"><div className="tn" title={t.name}><b>{t.kind === 'chords' ? 'Chords' : t.role ? ROLE[t.role] : t.name}</b></div>{volume(t)}</div>{mute(t)}</div> : <div className={'th' + (t.id === s.track ? ' on' : '')} style={{ ['--c' as string]: t.color }}><div className="tl"><button className="tn" title={`${t.name}: ${DEFAULTS[t.inst].name}`} onClick={() => selTrack(t)} aria-pressed={t.id === s.track}><b>{t.name}</b></button>{volume(t)}</div>
+    {mute(t)}<button className={'ms' + (t.solo ? ' s' : '')} aria-pressed={t.solo} title={`Solo ${t.name}`} aria-label={`Solo ${t.name}`} onClick={() => s.edit((x) => mapTrack(x, t.id, (y) => ({ ...y, solo: !y.solo })))}>S</button></div>;
   const grid = { backgroundImage: `repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px ${bar * z}px)` };
   const every = Math.max(1, Math.ceil(26 / (bar * z)));
   return <section className="arr" aria-label={simple ? 'Your chords' : 'Arrangement'}>
@@ -57,7 +60,7 @@ export function Arrange({ simple }: { simple?: boolean }) {
             {!d.clips.length && <p className="empty">{simple ? 'Press Generate for an idea, or pick a chord below and press Add.' : 'Drag a chord here, double-click one in the chord panel, or press Random or Genres.'}</p>}
             {drop && <i className={'drop' + (drop.rep ? ' rep' : '')} style={{ left: dropX!, width: drop.rep ? d.clips[drop.i].d * z - 2 : 3 }} />}
           </div></div>
-        {!simple && d.tracks.slice(1).map((t) => <div className="row" key={t.id}>{header(t)}<div className="lane" style={grid} onPointerDown={() => selTrack(t)}><Mini d={d} t={t} z={z} /></div></div>)}
+        {d.tracks.slice(1).map((t) => <div className="row" key={t.id}>{header(t)}<div className="lane" style={{ ...grid, cursor: simple ? 'default' : undefined }} onPointerDown={() => { if (!simple) selTrack(t); }}><Mini d={d} t={t} z={z} /></div></div>)}
         <div className="phwrap"><div className="ph" ref={head} /></div>
       </div>
     </div>

@@ -111,12 +111,12 @@ export function stop() { engine.pause(); engine.position = S().doc.loop.on ? S()
 
 let last: Doc | null = null, t = 0;
 export async function saveNow(loud = false) {
-  clearTimeout(t); const d = S().doc;
+  clearTimeout(t); t = 0; const d = S().doc;
   try { if (last !== d) await saveProject(d); last = d; if (S().doc === d) S().set({ saved: 'saved' }); if (loud) S().say('Saved in this browser'); }
   catch { S().set({ saved: 'off' }); if (loud) S().say('This browser won’t store projects. Use Export to save a project file.'); }
 }
 export const markSaved = (d: Doc) => { last = d; };
-export function autosave() { if (S().doc === last) return; S().set({ saved: 'saving' }); clearTimeout(t); t = window.setTimeout(() => saveNow(), 700); }
+export function autosave() { if (S().doc === last) return; S().set({ saved: 'saving' }); t ||= window.setTimeout(() => saveNow(), 500); /* a running timer is kept, so steady editing can't postpone the save */ }
 
 export async function exportFile(what: 'project' | 'midi', ids?: string[], label = '') {
   const s = S(), d = s.doc; let msg = '';

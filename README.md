@@ -10,7 +10,7 @@ No account, server, or paid service. Everything runs and is saved in the browser
 - Start from 19 genres, or roll random ideas by genre, mood, tempo and length.
 - Mix with per-track volume, pan and effects, then export MIDI.
 
-The app opens in a **simple view** with the idea generator, a chord picker and the piano roll. **Detailed view** adds every track, tool and sound setting.
+The app opens in a **simple view** with the idea generator, a chord picker and a volume for each part. **Detailed view** adds the piano roll and every track, tool and sound setting.
 
 ## Put it online with Cloudflare Pages
 

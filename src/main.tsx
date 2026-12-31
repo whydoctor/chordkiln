@@ -27,6 +27,7 @@ async function start(kept?: { doc?: unknown }) {
     if (PREFS.some((k) => s[k] !== o[k])) try { localStorage.setItem('chordkiln-prefs', JSON.stringify(Object.fromEntries(PREFS.map((k) => [k, s[k]])))); } catch { /* optional */ }
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) void saveNow(); });
+  addEventListener('pagehide', () => void saveNow());
   createRoot(document.getElementById('root')!).render(<App />);
 }
 const hot = (window as any).claude?.hot;

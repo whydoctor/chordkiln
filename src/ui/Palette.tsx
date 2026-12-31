@@ -19,7 +19,7 @@ export function useChips() {
   const sel = d.clips.filter((c) => s.clips.has(c.id)), from = [...sel].reverse().find((c) => c.root) ?? null, fromC = from && chordOf(from);
   const next = useMemo(() => (fromC ? suggestNext(fromC, key) : []), [fromC?.root, fromC?.q, key]);
   const idea = (c: Chord) => next.find((x) => sameChord(x.chord, c));
-  const chip = (c: Chord) => { const hint = idea(c), a = analyze(c, key); return <button key={c.root + c.q + (c.bass ?? '')} type="button" {...chordDrag(c)} className={`chip ${toneClass(c)}${a.inKey ? '' : ' out'}${s.picked && sameChord(s.picked, c) && (s.picked.bass ?? null) === (c.bass ?? null) ? ' sel' : ''}`} onClick={() => pick(c)} onDoubleClick={() => addChord(c)} onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); addChord(c); } }} title={`${chordNotes(c).map(pretty).join(' ')}. ${a.roman}${hint ? '. Good next chord: ' + hint.reasons[0] : ''}`}>{chordName(c)}{hint && <i className="dot" aria-label="good next chord" />}</button>; };
+  const chip = (c: Chord, notes = false) => { const hint = idea(c), a = analyze(c, key); return <button key={c.root + c.q + (c.bass ?? '')} type="button" {...chordDrag(c)} className={`chip ${toneClass(c)}${a.inKey ? '' : ' out'}${s.picked && sameChord(s.picked, c) && (s.picked.bass ?? null) === (c.bass ?? null) ? ' sel' : ''}`} onClick={() => pick(c)} onDoubleClick={() => addChord(c)} onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); addChord(c); } }} title={`${chordNotes(c).map(pretty).join(' ')}. ${a.roman}${hint ? '. Good next chord: ' + hint.reasons[0] : ''}`}>{chordName(c)}{notes && <small>{chordNotes(c).map(pretty).join(' ')}</small>}{hint && <i className="dot" aria-label="good next chord" />}</button>; };
   return { key, sel, fromC, next, chip };
 }
 export function Palette() {
@@ -33,10 +33,10 @@ export function Palette() {
     <div className="body">
       {tab === 'key' && <>
         <div className="seg">{GROUPS.map((x) => <button key={x.id} aria-pressed={grp === x.id} onClick={() => setGrp(x.id)}>{x.name}</button>)}</div>
-        {diatonic(key).map((r) => { const l = r.chords.filter((c) => g.g.includes(quality(c.q).group) && c.q !== '5'); const show = l.length ? l : r.chords.slice(0, 3); return show.length ? <div className="deg" key={r.degree}><span className="rn">{r.roman}</span><div className="chips">{show.map(chip)}</div></div> : null; })}
+        {diatonic(key).map((r) => { const l = r.chords.filter((c) => g.g.includes(quality(c.q).group) && c.q !== '5'); const show = l.length ? l : r.chords.slice(0, 3); return show.length ? <div className="deg" key={r.degree}><span className="rn">{r.roman}</span><div className="chips">{show.map((c) => chip(c))}</div></div> : null; })}
         {s.tips && <p className="tip">Click to hear a chord. Double-click or drag to add it. A dot marks a good next chord after the one you’ve selected.</p>}</>}
       {tab === 'ideas' && (fromC ? <><h3>After {chordName(fromC)}</h3>{next.map((x) => <div className="idea" key={x.chord.root + x.chord.q}>{chip(x.chord)}<p>{x.reasons.join('. ')}.</p><IBtn n="plus" label={`Add ${chordName(x.chord)}`} onClick={() => addChord(x.chord)} /></div>)}{s.tips && <p className="tip">These are options, not rules. If something else sounds better, use it.</p>}</> : <p className="tip">Select a chord on the timeline to see where it could go next.</p>)}
-      {tab === 'outside' && outsideKey(key).map((x) => <section key={x.title}><h3>{x.title}</h3><p className="tip">{x.hint}</p><div className="chips">{x.chords.map(chip)}</div></section>)}
+      {tab === 'outside' && outsideKey(key).map((x) => <section key={x.title}><h3>{x.title}</h3><p className="tip">{x.hint}</p><div className="chips">{x.chords.map((c) => chip(c))}</div></section>)}
       {tab === 'build' && <>
         <div className="roots" role="group" aria-label="Root">{Array.from({ length: 12 }, (_, i) => <button key={i} aria-pressed={root === i} onClick={() => { setRoot(i); pick({ ...custom, root: spell(i + d.tonic, key) }); }}>{pretty(spell(i + d.tonic, key))}</button>)}</div>
         <Field label="Type"><select id="build-q" value={q} onChange={(e) => { setQ(e.target.value); pick({ ...custom, q: e.target.value }); }}>{QUALITIES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
