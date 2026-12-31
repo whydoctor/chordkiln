@@ -1,0 +1,1 @@
+{ "name": "ChordKiln", "short_name": "ChordKiln", "description": "Shape your sound.", "start_url": "./", "display": "standalone", "background_color": "#1b1c1e", "theme_color": "#1b1c1e", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

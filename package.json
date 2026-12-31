@@ -1,0 +1,34 @@
+{
+  "name": "chordkiln",
+  "version": "1.0.0",
+  "description": "Browser-based chord and melody sketchpad",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test:browser": "node test/browser/smoke.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^6.0.2",
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tonal": "^6.20.2",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tonejs/midi": "^2.0.28",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "private": "true"
+}
