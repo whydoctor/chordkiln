@@ -8,6 +8,9 @@ const STEP = ['#b096ff', '#d98cff', '#ff8acb', '#ff8c9e', '#ffd95a', '#b0e85c', 
 export const chordColor = (c: Pick<Chord, 'root'>, tonic: number) => STEP[mod12(chroma(c.root) - tonic)];
 export const tint = (c: Pick<Chord, 'root'>, tonic: number) => ({ ['--t' as string]: chordColor(c, tonic) });
 
+/** Rough width of a chord name in ems, used to size it to its button. */
+export const nameWidth = (s: string, notes = '') => ({ ['--m' as string]: (notes.length * 0.62 - (notes.match(/[ ♭♯]/g)?.length ?? 0) * 0.27 + 0.1).toFixed(2), ['--n' as string]: ([...s].reduce((w, c) => w + (/[mM]/.test(c) ? 0.92 : /[()\/♭♯i]/.test(c) ? 0.42 : 0.62), 0) + 0.1).toFixed(2) });
+
 const NAMES = ['g0', 'g1', 'g2', 'g3', 'out', 'line', 'ink', 'dim', 'acc', 'hot', 'on'] as const;
 let kept: { theme: string; c: Record<(typeof NAMES)[number], string> } | null = null;
 /** The current theme's colors, for canvas drawing. */

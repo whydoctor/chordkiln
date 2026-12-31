@@ -6,7 +6,7 @@ import { engine } from '../engine';
 import { useS } from '../store';
 import { analyze, chordName, chordNotes } from '../theory/chords';
 import { chroma, pretty } from '../theory/scales';
-import { tint } from './theme';
+import { nameWidth, tint } from './theme';
 import { IBtn, Menu, Slider, drag } from './bits';
 
 const ROLE = { melody: 'Melody', bass: 'Bass', arp: 'Arp', drums: 'Drums' };
@@ -63,7 +63,7 @@ export function Arrange({ simple }: { simple?: boolean }) {
           <div className="ruler" title="Click to move the playhead. Drag to mark a loop." onPointerDown={ruler}>{Array.from({ length: Math.ceil(end / bar) }, (_, i) => i % every === 0 && <span key={i} style={{ left: i * bar * z }}>{i + 1}</span>)}<i className={'loop' + (d.loop.on ? ' on' : '')} style={{ left: d.loop.a * z, width: (d.loop.b - d.loop.a) * z }} /></div></div>
         <div className="row chords">{header(d.tracks[0])}
           <div className="lane" ref={lane} style={grid} onPointerDown={() => s.set({ clips: new Set(), focus: 'clips' })} onDragOver={(e) => { if (drag.chord) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setDrop(where(tickAt(e, e.currentTarget))); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrop(null); }} onDrop={(e) => { e.preventDefault(); const w = where(tickAt(e, e.currentTarget)); if (drag.chord) addChord(drag.chord, w.i, w.rep); drag.chord = null; setDrop(null); }}>
-            {d.clips.map((c, i) => { const ch = chordOf(c), w = c.d * z, a = ch && analyze(ch, key, vo[i].inversion); return <div key={c.id} role="button" tabIndex={0} aria-pressed={s.clips.has(c.id)} aria-label={ch ? `${chordName(ch)}, ${a!.roman}, ${c.d / beat} beats` : 'Rest'} className={`clip${ch ? '' : ' rest'}${a && !a.inKey ? ' out' : ''}${s.clips.has(c.id) ? ' sel' : ''}`} style={{ left: st[i] * z, width: w - 4, ...(ch ? tint(ch, d.tonic) : {}) }} title={ch ? chordNotes(ch).map(pretty).join(' ') : 'Rest'} onPointerDown={(e) => clipDown(e, c.id, false)} onKeyDown={(e) => { if (e.key === 'Enter') { s.set({ clips: new Set([c.id]), focus: 'clips', rightTab: 'chord' }); auditionClip(c.id); } }}>
+            {d.clips.map((c, i) => { const ch = chordOf(c), w = c.d * z, a = ch && analyze(ch, key, vo[i].inversion); return <div key={c.id} role="button" tabIndex={0} aria-pressed={s.clips.has(c.id)} aria-label={ch ? `${chordName(ch)}, ${a!.roman}, ${c.d / beat} beats` : 'Rest'} className={`clip${ch ? '' : ' rest'}${a && !a.inKey ? ' out' : ''}${s.clips.has(c.id) ? ' sel' : ''}`} style={{ left: st[i] * z, width: w - 4, ...(ch ? { ...tint(ch, d.tonic), ...nameWidth(chordName(ch)) } : {}) }} title={ch ? chordNotes(ch).map(pretty).join(' ') : 'Rest'} onPointerDown={(e) => clipDown(e, c.id, false)} onKeyDown={(e) => { if (e.key === 'Enter') { s.set({ clips: new Set([c.id]), focus: 'clips', rightTab: 'chord' }); auditionClip(c.id); } }}>
               {w > 26 && <b>{ch ? chordName(ch) : 'Rest'}</b>}{w > 40 && a && <span>{a.roman}</span>}{w > 56 && <small>{+(c.d / beat).toFixed(2)} beats</small>}<i className="edge" onPointerDown={(e) => clipDown(e, c.id, true)} /></div>; })}
             {!d.clips.length && <p className="empty">{simple ? 'Press Generate for an idea, or pick a chord below and press Add.' : 'Drag a chord here, double-click one in the chord panel, or press Random or Genres.'}</p>}
             {drop && <i className={'drop' + (drop.rep ? ' rep' : '')} style={{ left: dropX!, width: drop.rep ? d.clips[drop.i].d * z - 2 : 3 }} />}

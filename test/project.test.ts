@@ -34,6 +34,10 @@ describe('editing', () => {
   it('changing scale keeps each note on its degree', () => {
     const d = { ...song(), smooth: false }, m = rekey(d, { tonic: 0, scale: 'minor' }); expect(m.clips.map((c) => c.root + c.q)).toEqual(['Cmin', 'Abmaj', 'Fmin']); d.tracks[1].notes = [n('a', 64, 0), n('b', 71, 480)]; expect(rekey(d, { tonic: 0, scale: 'minor' }).tracks[1].notes.map((x) => x.p)).toEqual([63, 70]); expect(m.tracks[3].notes[0].p).toBe(36);
   });
+  it('many key changes never flatten a melody or bassline', () => {
+    let d = song(); d.tracks[1].notes = [72, 76, 79, 84].map((p, i) => n('a' + i, p, i * 480)); d.tracks[2].notes = [28, 33, 40].map((p, i) => n('b' + i, p, i * 480));
+    for (const f of [(x: typeof d, t: number) => setKey(x, { tonic: t, scale: 'major' }, true), (x: typeof d, t: number) => rekey(x, { tonic: t, scale: 'major' })]) for (const seq of [[2, 6, 8, 1], [10, 6, 3, 0]]) { let x = d; for (let i = 0; i < 60; i++) { x = f(x, seq[i % 4]); const a = x.tracks[1].notes.map((y) => y.p), b = x.tracks[2].notes.map((y) => y.p); expect(a.map((p) => p - a[0])).toEqual([0, 4, 7, 12]); expect(b.map((p) => p - b[0])).toEqual([0, 5, 12]); } }
+  });
   it('meter sets bar length', () => { expect(barTicks({ num: 6, den: 8 })).toBe(1440); expect(songEnd(song())).toBe(PPQ * 9); });
   it('bass note option adds a low root', () => { const d = { ...song(), bassNote: true }; expect(voicings(d).every((v) => v.notes[0] < 48)).toBe(true); });
 });

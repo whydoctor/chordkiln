@@ -6,7 +6,7 @@ import { Chord, Group, QUALITIES, analyze, chordName, chordNotes, diatonic, outs
 import { degreeLabel, chroma, mod12, pretty, scaleNotes, spell } from '../theory/scales';
 import { suggestNext } from '../theory/suggest';
 import { VOICINGS, Voicing } from '../theory/voicing';
-import { tint } from './theme';
+import { nameWidth, tint } from './theme';
 import { Field, IBtn, Star, chordDrag } from './bits';
 
 type Tab = 'key' | 'ideas' | 'outside' | 'build';
@@ -20,7 +20,7 @@ export function useChips() {
   const sel = d.clips.filter((c) => s.clips.has(c.id)), from = [...sel].reverse().find((c) => c.root) ?? null, fromC = from && chordOf(from);
   const next = useMemo(() => (fromC ? suggestNext(fromC, key) : []), [fromC?.root, fromC?.q, key]);
   const idea = (c: Chord) => next.find((x) => sameChord(x.chord, c));
-  const chip = (c: Chord, notes = false) => { const hint = idea(c), a = analyze(c, key); return <button key={c.root + c.q + (c.bass ?? '')} type="button" {...chordDrag(c)} style={tint(c, d.tonic)} data-ch={mod12(chroma(c.root)) + c.q} className={`chip${a.inKey ? '' : ' out'}${s.picked && sameChord(s.picked, c) && (s.picked.bass ?? null) === (c.bass ?? null) ? ' sel' : ''}`} onClick={() => pick(c)} onDoubleClick={() => addChord(c)} onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); addChord(c); } }} title={`${chordNotes(c).map(pretty).join(' ')}. ${a.roman}${hint ? '. Good next chord: ' + hint.reasons[0] : ''}`}>{chordName(c)}{notes && <small>{chordNotes(c).map(pretty).join(' ')}</small>}{hint && <Star label="good next chord" />}</button>; };
+  const chip = (c: Chord, notes = false) => { const hint = idea(c), a = analyze(c, key); return <button key={c.root + c.q + (c.bass ?? '')} type="button" {...chordDrag(c)} style={{ ...tint(c, d.tonic), ...(notes ? nameWidth(chordName(c), chordNotes(c).map(pretty).join(' ')) : {}) }} data-ch={mod12(chroma(c.root)) + c.q} className={`chip${a.inKey ? '' : ' out'}${s.picked && sameChord(s.picked, c) && (s.picked.bass ?? null) === (c.bass ?? null) ? ' sel' : ''}`} onClick={() => pick(c)} onDoubleClick={() => addChord(c)} onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); addChord(c); } }} title={`${chordNotes(c).map(pretty).join(' ')}. ${a.roman}${hint ? '. Good next chord: ' + hint.reasons[0] : ''}`}>{chordName(c)}{notes && <small>{chordNotes(c).map(pretty).join(' ')}</small>}{hint && <Star label="good next chord" />}</button>; };
   return { key, sel, fromC, next, chip };
 }
 export function Palette() {

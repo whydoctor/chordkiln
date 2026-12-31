@@ -81,13 +81,20 @@ export function transposeClips(d: Doc, ids: Set<string>, by: number): Doc {
   const k = keyOf(d);
   return mapClips(d, ids, (c) => (!c.root ? c : { ...c, root: spell(chroma(c.root) + by, k), bass: c.bass && spell(chroma(c.bass) + by, k), custom: c.custom && (c.custom.every((p) => p + by >= 21 && p + by <= 108) ? c.custom.map((p) => p + by) : c.custom.map((p) => p + by - 12 * Math.sign(by))) }));
 }
+/** Gives notes new pitches, moving the whole part by octaves if repeated key changes have carried it out of a comfortable range. */
+function settle(l: NoteEv[], to: number[]): NoteEv[] {
+  if (!l.length) return l; const was = l.reduce((a, x) => a + x.p, 0) / l.length, mean = to.reduce((a, b) => a + b, 0) / to.length, lo = Math.min(...to), hi = Math.max(...to); let k = 0;
+  if (mean > 84 && mean > was) k = -12; else if (mean < 32 && mean < was) k = 12;
+  while (hi + k > 108 && lo + k - 12 >= 21) k -= 12; while (lo + k < 21 && hi + k + 12 <= 108) k += 12;
+  return l.map((x, i) => ({ ...x, p: clampP(to[i] + k) }));
+}
 /** Changes key. With move on, chords and melodic notes travel by the shortest distance; drums stay put. */
 export function setKey(d: Doc, key: Key, move: boolean): Doc {
   let by = move ? mod12(key.tonic - d.tonic) : 0; if (by > 6) by -= 12;
   const next = { ...d, tonic: mod12(key.tonic), scale: key.scale };
   const out = transposeClips(next, new Set(d.clips.map((c) => c.id)), by);
   if (!by) return out;
-  return { ...out, tracks: out.tracks.map((t) => (t.kind === 'drums' ? t : { ...t, notes: t.notes.map((x) => ({ ...x, p: clampP(x.p + by) })) })) };
+  return { ...out, tracks: out.tracks.map((t) => (t.kind === 'drums' ? t : { ...t, notes: settle(t.notes, t.notes.map((x) => x.p + by)) })) };
 }
 /**
  * Moves the whole song into another key and scale. Each in-key note keeps its scale degree, so a major tune
@@ -98,14 +105,14 @@ export function rekey(d: Doc, key: Key): Doc {
   let by = mod12(key.tonic - old.tonic); if (by > 6) by -= 12;
   const a = scaleNotes(old).map((n) => mod12(chroma(n) - old.tonic)), b = scaleNotes(key).map((n) => mod12(chroma(n) - key.tonic));
   const shift = (c: number) => { const i = a.indexOf(mod12(c - old.tonic)); return i >= 0 && a.length === b.length ? by + b[i] - a[i] : null; };
-  const pitch = (p: number) => { const s = shift(mod12(p)); return s === null ? lockPitch(clampP(p + by), key) : clampP(p + s); };
+  const pitch = (p: number) => { const s = shift(mod12(p)); return s === null ? lockPitch(p + by, key) : p + s; };
   const pc = (n: string) => spell(chroma(n) + (shift(chroma(n)) ?? by), key), rows = diatonic(key);
   const clips = d.clips.map((c) => {
     if (!c.root) return c; const was = inKey({ root: c.root, q: c.q }, old), root = pc(c.root), row = rows.find((r) => chroma(r.root) === chroma(root)); let q = c.q;
     if (was && row && !row.chords.some((x) => x.q === q)) { const like = (g: string) => row.chords.find((x) => quality(x.q).group === g && x.q !== '5'); q = (like(quality(q).group) ?? like(quality(q).ivs.length > 3 ? 'seventh' : 'triad') ?? like('triad') ?? row.chords[0])?.q ?? q; }
     return { ...c, root, q, bass: c.bass && pc(c.bass), custom: null };
   });
-  return { ...d, tonic: mod12(key.tonic), scale: key.scale, clips, tracks: d.tracks.map((t) => (t.kind === 'drums' ? t : { ...t, notes: t.notes.map((x) => ({ ...x, p: pitch(x.p) })) })) };
+  return { ...d, tonic: mod12(key.tonic), scale: key.scale, clips, tracks: d.tracks.map((t) => (t.kind === 'drums' ? t : { ...t, notes: settle(t.notes, t.notes.map((x) => pitch(x.p))) })) };
 }
 export const clampP = (p: number) => Math.max(21, Math.min(108, p));
 export const snapTo = (t: number, s: number) => (s ? Math.round(t / s) * s : Math.round(t));
