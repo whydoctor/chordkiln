@@ -3,8 +3,6 @@
 Shape your sound. A browser sketchpad for chords, melodies, basslines and drums that exports MIDI to your DAW.
 No account, server, or paid service. Everything runs and is saved in the browser.
 
-Created by Cody Cantrell.
-
 ## What it does
 
 - Pick a key and build chord progressions, with suggestions for what to play next.

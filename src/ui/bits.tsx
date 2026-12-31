@@ -38,7 +38,6 @@ export function Dialog({ title, onClose, children, wide }: { wide?: boolean; tit
   return <dialog ref={ref} className={wide ? 'wide' : undefined} aria-label={title} onClose={onClose} onPointerDown={(e) => { if (e.target === ref.current) ref.current?.close(); }}><div className="dlg"><header><h2>{title}</h2><IBtn n="x" label="Close" onClick={() => ref.current?.close()} /></header>{children}</div></dialog>;
 }
 export const Star = ({ label }: { label?: string }) => <svg className="star" viewBox="0 0 20 20" role={label ? 'img' : undefined} aria-label={label} aria-hidden={!label}><path d="M10 1.8l2.4 5.1 5.6.7-4.1 3.9 1.1 5.5-5-2.7-5 2.7 1.1-5.5L2 7.6l5.6-.7z" /></svg>;
-export const Credit = () => <p className="credit">Created by Cody Cantrell</p>;
 /** The chord being dragged out of the palette (browsers hide drag data until the drop). */
 export const drag: { chord: Chord | null } = { chord: null };
 export const chordDrag = (c: Chord) => ({ draggable: true, onDragStart: (e: React.DragEvent) => { drag.chord = c; e.dataTransfer.setData('text/plain', chordName(c)); e.dataTransfer.effectAllowed = 'copy'; }, onDragEnd: () => { drag.chord = null; } });

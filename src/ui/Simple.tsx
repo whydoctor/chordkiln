@@ -6,7 +6,7 @@ import { analyze, chordName, chordNotes, diatonic, quality } from '../theory/cho
 import { pretty } from '../theory/scales';
 import { Arrange } from './Arrange';
 import { tint } from './theme';
-import { Credit, IBtn, Star } from './bits';
+import { IBtn, Star } from './bits';
 import { useChips } from './Palette';
 import { Random } from './Toolbar';
 
@@ -20,7 +20,6 @@ function Picker() {
     <div className="pbot">{p ? <><b style={tint(p, d.tonic)}>{chordName(p)}</b><span className="tip">{chordNotes(p).map(pretty).join(' ')}{analyze(p, key).inKey ? '' : ', outside your key'}</span>
       <button type="button" className="btn hot" onClick={() => addChord(p)}>{one && was ? `Add after ${chordName(was)}` : 'Add to the end'}</button>{one && <button type="button" className="btn" onClick={() => addChord(p, d.clips.indexOf(one), true)}>Replace {was ? chordName(was) : 'the rest'}</button>}</> : <span className="tip">Click a chord to hear it, then add it to your song. To edit single notes, open Detailed view.</span>}</div>
     <div className="cols">{diatonic(key).map((r) => { const l = r.chords.filter((c) => c.q !== '5' && (rich ? ['ninth', 'sus', 'added'] : ['triad', 'seventh']).includes(quality(c.q).group)), show = l.length ? l : r.chords.slice(0, 2); return show.length ? <div className="chips" key={r.degree}>{show.map((c) => chip(c, true))}</div> : null; })}</div>
-    <Credit />
   </section>;
 }
 /** The default view: generate an idea, change its chords, balance its parts. Notes are edited in the detailed view. */

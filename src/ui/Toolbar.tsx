@@ -6,7 +6,7 @@ import { barTicks, beatTicks, keyOf, setKey, trackNotes } from '../model';
 import { exportFile, isFresh, nextBpm, randomIdea, saveNow, stop, toggleLoop, togglePlay } from '../actions';
 import { useS } from '../store';
 import { SCALES, pretty, tonicName } from '../theory/scales';
-import { Credit, IBtn, Icon, Menu, NumField } from './bits';
+import { IBtn, Icon, Menu, NumField } from './bits';
 
 /** The kiln keeps time: it bobs on each beat and opens its mouth while music plays. */
 function Mascot() {
@@ -47,7 +47,7 @@ export function Random({ panel }: { panel?: boolean }) {
     <div className="got" role="status" key={gotStyle ? gotStyle.id + gotMood?.id + d.tonic + d.scale : ''}><small>You got</small><b>{gotStyle ? gotStyle.name : 'Nothing yet'}</b><span>{gotStyle ? `${gotMood ? gotMood.name + ', ' : ''}${d.bpm} BPM` : 'Press Generate and see'}</span><span>{gotStyle ? kn(own) : 'what comes out'}</span>
       <div><button type="button" className="btn" disabled={!gotStyle || !!gr} onClick={() => gotStyle && up({ style: gotStyle.id, bpm: d.bpm })}>Keep style</button><button type="button" className="btn" disabled={!gotStyle || g.mood !== 'any'} onClick={() => up({ mood: 'keep', key: null })}>Keep key</button></div></div>
     <button type="button" className="btn hot gen" onClick={(e) => { const x = e.currentTarget.querySelector('.ic'); x?.classList.remove('tumble'); void (x as SVGElement | null)?.getBoundingClientRect(); x?.classList.add('tumble'); randomIdea(); }}><Icon n="dice" />Generate</button>
-      <small className="note2">{note}</small>{panel && <Credit />}</div></div>;
+      <small className="note2">{note}</small></div></div>;
 }
 export function Volume() { const s = useS(); return <label className="vol" title="Overall volume"><span>Volume</span><input id="master" aria-label="Overall volume" type="range" min={0} max={1} step={0.01} value={s.master} onChange={(e) => s.set({ master: +e.target.value })} /></label>; }
 export function Toolbar({ openProjects, openGenres, openHelp }: { openProjects: () => void; openGenres: () => void; openHelp: () => void }) {
