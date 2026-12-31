@@ -13,7 +13,7 @@
 | `src/engine.ts` | Synths, drums, effects, limiter, playback (Web Audio). |
 | `src/midi.ts` | Writes MIDI files. |
 | `src/storage.ts` | Saves to IndexedDB and handles file downloads. |
-| `src/ui/` | The panels. The piano roll is drawn on a canvas. |
+| `src/ui/` | The panels. `Simple.tsx` is the default view; `App.tsx` lays out the detailed one. Both share the same parts. The piano roll is drawn on a canvas. |
 
 **Time** is in ticks, 480 per quarter note, so triplets are exact whole numbers.
 

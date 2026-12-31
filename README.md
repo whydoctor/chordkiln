@@ -10,6 +10,8 @@ No account, server, or paid service. Everything runs and is saved in the browser
 - Start from 19 genres, or roll random ideas by genre, mood, tempo and length.
 - Mix with per-track volume, pan and effects, then export MIDI.
 
+The app opens in a **simple view** with the idea generator, a chord picker and the piano roll. **Detailed view** adds every track, tool and sound setting.
+
 ## Put it online with Cloudflare Pages
 
 The `dist` folder is the finished site. No coding tools are needed.
@@ -37,9 +39,9 @@ npm run preview       # serve dist/ locally
 npm run test:browser  # full run-through in Chrome; needs preview running
 ```
 
-## Get a song into FL Studio
+## Get a song into your music software
 
-Export, **All tracks, MIDI**. In FL Studio use **File > Import > MIDI file**. Tempo, time signature, track names, channels and velocities are in the file. Drums use General MIDI note numbers on channel 10.
+Use **Export > All tracks, MIDI**, then import the file into your DAW. Tempo, time signature, track names, channels and velocities are in the file. Drums use General MIDI note numbers on channel 10.
 
 ## Back up projects
 

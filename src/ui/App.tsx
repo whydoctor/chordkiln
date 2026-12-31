@@ -9,6 +9,7 @@ import { Dialog, IBtn } from './bits';
 import { Genres } from './Genres';
 import { Inspector } from './Inspector';
 import { Palette } from './Palette';
+import { Simple } from './Simple';
 import { Roll } from './Roll';
 import { Toolbar } from './Toolbar';
 
@@ -54,15 +55,18 @@ export function App() {
     addEventListener('keydown', f); addEventListener('keyup', up); return () => { removeEventListener('keydown', f); removeEventListener('keyup', up); };
   }, []);
   const size = (y: number) => { const r = mid.current!.getBoundingClientRect(); setSplit(Math.min(0.75, Math.max(0.18, (y - r.top) / r.height))); };
+  const dialogs = <>{dlg === 'projects' && <Projects close={() => setDlg(null)} />}{dlg === 'genres' && <Genres close={() => setDlg(null)} />}{dlg === 'help' && <Help close={() => setDlg(null)} />}
+    <div className="toast" role="status">{s.toast && <span>{s.toast}</span>}</div></>;
+  const bar = <Toolbar openProjects={() => setDlg('projects')} openGenres={() => setDlg('genres')} openHelp={() => setDlg('help')} />;
+  if (s.view === 'simple') return <Simple bar={bar}>{dialogs}</Simple>;
   return <div className={`app${s.left ? '' : ' nol'}${s.right ? '' : ' nor'} p-${s.pane}`}>
-    <Toolbar openProjects={() => setDlg('projects')} openGenres={() => setDlg('genres')} openHelp={() => setDlg('help')} />
+    {bar}
     {s.left && <Palette />}
     <main ref={mid} style={{ ['--split' as string]: split * 100 + '%' }}><Arrange />
       <div className="divider" role="separator" aria-orientation="horizontal" aria-label="Resize timeline and piano roll" aria-valuenow={Math.round(split * 100)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.stopPropagation(); e.preventDefault(); setSplit((v) => Math.min(0.75, Math.max(0.18, v + (e.key === 'ArrowUp' ? -0.04 : 0.04)))); } }} onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={(e) => { if (e.buttons) size(e.clientY); }} />
       <Roll /></main>
     {s.right && <Inspector />}
     <nav className="panes" aria-label="Panels">{([['palette', 'Chords'], ['notes', 'Notes'], ['details', 'Details']] as const).map(([id, n]) => <button key={id} aria-pressed={s.pane === id} onClick={() => s.set({ pane: id, left: true, right: true })}>{n}</button>)}</nav>
-    {dlg === 'projects' && <Projects close={() => setDlg(null)} />}{dlg === 'genres' && <Genres close={() => setDlg(null)} />}{dlg === 'help' && <Help close={() => setDlg(null)} />}
-    <div className="toast" role="status">{s.toast && <span>{s.toast}</span>}</div>
+    {dialogs}
   </div>;
 }

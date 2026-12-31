@@ -11,6 +11,7 @@ const peak = (ms) => p.evaluate(async (ms) => { let m = 0; const t = performance
 p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
 let bad = 0; const ok = (n, c, x = '') => { console.log(c ? 'ok  ' : 'FAIL', n, x); if (!c) bad++; };
 const shot = (n) => shots && p.screenshot({ path: `${shots}/${n}.png` });
+await p.addInitScript(() => { try { if (!localStorage.getItem('chordkiln-prefs')) localStorage.setItem('chordkiln-prefs', '{"view":"detailed"}'); } catch {} });
 await p.goto(url); await p.waitForSelector('.clip'); await p.waitForTimeout(400); await shot('1-open');
 const clips = () => p.locator('.clip b').allTextContents(), N = () => p.locator('.clip').count();
 const roll = async () => { const c = p.locator('.rbox canvas'), r = await c.boundingBox(); return { c, r }; }, count = async () => +(await p.locator('.rbox canvas').getAttribute('aria-label')).match(/, (\d+) notes/)[1];

@@ -8,7 +8,7 @@ export const SCHEMA = 1;
 export interface NoteEv { id: string; p: number; t: number; d: number; v: number }
 /** Chords run back to back. root === null is a rest. inv === null lets smooth voicing choose. */
 export interface Clip { id: string; d: number; root: string | null; q: string; bass: string | null; inv: number | null; voicing: Voicing; oct: number; v: number; custom: number[] | null }
-export interface Track { id: string; name: string; kind: 'chords' | 'notes' | 'drums'; color: string; inst: string; params: Params; vol: number; pan: number; mute: boolean; solo: boolean; ch: number; notes: NoteEv[]; /** Which generated part this track holds. */ role?: Role }
+export interface Track { id: string; name: string; kind: 'chords' | 'notes' | 'drums'; color: string; inst: string; params: Params; vol: number; pan: number; mute: boolean; solo: boolean; ch: number; notes: NoteEv[]; /** Which generated part this track holds. */ role?: Role; /** The genre whose sound it was last given. */ style?: string }
 export type Role = 'melody' | 'bass' | 'arp' | 'drums'
 export interface Doc { schema: number; id: string; name: string; tonic: number; scale: string; bpm: number; num: number; den: number; smooth: boolean; bassNote: boolean; loop: { on: boolean; a: number; b: number }; clips: Clip[]; tracks: Track[] }
 
@@ -145,7 +145,7 @@ export function parseDoc(raw: unknown): Doc {
     const inst = DEFAULTS[t.inst as string] ? (t.inst as string) : 'piano', base = newTrack(inst, 'Track', i), p: any = { ...base.params };
     for (const k of Object.keys(p)) if (isObj(t.params) && typeof t.params[k] === typeof p[k] && (typeof p[k] !== 'number' || isFinite(t.params[k]))) p[k] = t.params[k];
     if (!['sine', 'triangle', 'sawtooth', 'square'].includes(p.wave)) p.wave = base.params.wave;
-    return { ...base, id: str(t.id, uid()), name: str(t.name, base.name), kind: t.kind === 'chords' ? 'chords' : inst === 'drums' ? 'drums' : 'notes', color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : base.color, params: p, vol: num(t.vol, -60, 6, 0), pan: num(t.pan, -1, 1, 0), mute: !!t.mute, solo: !!t.solo, ch: Math.round(num(t.ch, 1, 16, base.ch)), ...(['melody', 'bass', 'arp', 'drums'].includes(t.role) ? { role: t.role as Role } : {}),
+    return { ...base, id: str(t.id, uid()), name: str(t.name, base.name), kind: t.kind === 'chords' ? 'chords' : inst === 'drums' ? 'drums' : 'notes', color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : base.color, params: p, vol: num(t.vol, -60, 6, 0), pan: num(t.pan, -1, 1, 0), mute: !!t.mute, solo: !!t.solo, ch: Math.round(num(t.ch, 1, 16, base.ch)), ...(['melody', 'bass', 'arp', 'drums'].includes(t.role) ? { role: t.role as Role } : {}), ...(typeof t.style === 'string' ? { style: t.style.slice(0, 30) } : {}),
       notes: (Array.isArray(t.notes) ? t.notes : []).filter(isObj).map((x) => ({ id: uid(), p: Math.round(num(x.p, 0, 127, 60)), t: Math.round(num(x.t, 0, 1e7, 0)), d: Math.round(num(x.d, 1, 1e6, PPQ)), v: num(x.v, 0.01, 1, 0.8) })) };
   });
   const ci = tracks.findIndex((t) => t.kind === 'chords');

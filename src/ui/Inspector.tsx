@@ -7,6 +7,7 @@ import { chroma, ivLabel, pretty, spell } from '../theory/scales';
 import { VOICINGS, Voicing } from '../theory/voicing';
 import { Field, IBtn, Slider, toneClass } from './bits';
 import { INV } from './Palette';
+import { Volume } from './Toolbar';
 
 function ChordTab() {
   const s = useS(), d = s.doc, key = keyOf(d), sel = d.clips.filter((c) => s.clips.has(c.id)), beat = beatTicks(d);
@@ -34,7 +35,7 @@ function ChordTab() {
 }
 function Lead() {
   const s = useS();
-  return <fieldset><legend>Whole song</legend><label className="chk" title="Automatic inversions pick the notes closest to the previous chord"><input id="smooth" type="checkbox" checked={s.doc.smooth} onChange={(e) => s.edit((d) => ({ ...d, smooth: e.target.checked }))} />Smooth voice leading</label><label className="chk" title="Adds the bass note in a steady low register"><input id="bassnote" type="checkbox" checked={s.doc.bassNote} onChange={(e) => s.edit((d) => ({ ...d, bassNote: e.target.checked }))} />Add a low bass note</label><label className="chk" title="Chords and melodies travel along when you pick a new key"><input id="movekey" type="checkbox" checked={s.moveKey} onChange={(e) => s.set({ moveKey: e.target.checked })} />Move music when the key changes</label></fieldset>;
+  return <fieldset><legend>Whole song</legend><Volume /><label className="chk" title="Automatic inversions pick the notes closest to the previous chord"><input id="smooth" type="checkbox" checked={s.doc.smooth} onChange={(e) => s.edit((d) => ({ ...d, smooth: e.target.checked }))} />Smooth voice leading</label><label className="chk" title="Adds the bass note in a steady low register"><input id="bassnote" type="checkbox" checked={s.doc.bassNote} onChange={(e) => s.edit((d) => ({ ...d, bassNote: e.target.checked }))} />Add a low bass note</label><label className="chk" title="Chords and melodies travel along when you pick a new key"><input id="movekey" type="checkbox" checked={s.moveKey} onChange={(e) => s.set({ moveKey: e.target.checked })} />Move music when the key changes</label></fieldset>;
 }
 const sec = (n: number) => (n < 1 ? Math.round(n * 1000) + ' ms' : n.toFixed(1) + ' s'), pct = (n: number) => Math.round(n * 100) + '%';
 function TrackTab() {

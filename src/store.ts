@@ -14,6 +14,7 @@ export type Tool = 'draw' | 'select' | 'erase';
 export type Labels = 'names' | 'intervals' | 'degrees' | 'off';
 export interface Ui {
   track: string; clips: Set<string>; notes: Set<string>; focus: 'clips' | 'roll'; tool: Tool; snap: number; lock: boolean; ghosts: boolean; labels: Labels;
+  view: 'simple' | 'detailed';
   playing: boolean; metro: boolean; master: number; tips: boolean; moveKey: boolean; left: boolean; right: boolean; rightTab: 'chord' | 'track'; pane: 'palette' | 'notes' | 'details';
   picked: Chord | null; nOct: number; nVoicing: Voicing; nInv: number | null; nVel: number; nLen: number; gen: GenOptions;
   toast: string; saved: 'saved' | 'saving' | 'off'; clipBoard: Clip[]; noteBoard: NoteEv[];
@@ -37,8 +38,9 @@ const tidy = (s: State, doc: Doc) => {
 export const useS = create<State>((set, get) => ({
   doc: first, past: [], future: [],
   track: first.tracks[0].id, clips: new Set(), notes: new Set(), focus: 'clips', tool: 'draw', snap: PPQ / 4, lock: false, ghosts: true, labels: 'names',
+  view: 'simple',
   playing: false, metro: false, master: 0.8, tips: true, moveKey: true, left: true, right: typeof innerWidth === 'undefined' || innerWidth > 1180 || innerWidth <= 860, rightTab: 'chord', pane: 'palette',
-  picked: null, nOct: 4, nVoicing: 'close', nInv: null, nVel: 0.75, nLen: PPQ * 4, gen: { bars: 4, chords: true, melody: true, bass: true, arp: false, drums: false, style: 'any', append: false, play: true, bpm: null, mood: 'any', key: null }, toast: '', saved: 'saved', clipBoard: [], noteBoard: [],
+  picked: null, nOct: 4, nVoicing: 'close', nInv: null, nVel: 0.75, nLen: PPQ * 4, gen: { bars: 4, chords: true, melody: true, bass: true, arp: false, drums: false, style: 'any', append: false, play: true, bpm: null, mood: 'any', key: null, sounds: true }, toast: '', saved: 'saved', clipBoard: [], noteBoard: [],
   set: (u) => set(u),
   edit: (f) => set((s) => pushed(s, f(s.doc))),
   preview: (doc) => set({ doc }),

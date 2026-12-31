@@ -13,13 +13,18 @@ const GROUPS: { id: string; name: string; g: Group[] }[] = [
   { id: 'basic', name: 'Basic', g: ['triad', 'seventh'] }, { id: 'color', name: 'Color', g: ['triad', 'ninth', 'sus', 'added'] }, { id: 'rich', name: 'Rich', g: ['seventh', 'ninth', 'extended', 'altered'] }];
 export const INV = ['Root position', '1st inversion', '2nd inversion', '3rd inversion', '4th inversion', '5th inversion'];
 
-export function Palette() {
+/** The chord buttons, with a dot on good follow-ups to the selected chord. */
+export function useChips() {
   const s = useS(), d = s.doc, key = useMemo(() => keyOf(d), [d.tonic, d.scale]);
-  const [tab, setTab] = useState<Tab>('key'), [grp, setGrp] = useState('basic'), [root, setRoot] = useState(0), [q, setQ] = useState('maj'), [bass, setBass] = useState(-1);
   const sel = d.clips.filter((c) => s.clips.has(c.id)), from = [...sel].reverse().find((c) => c.root) ?? null, fromC = from && chordOf(from);
   const next = useMemo(() => (fromC ? suggestNext(fromC, key) : []), [fromC?.root, fromC?.q, key]);
   const idea = (c: Chord) => next.find((x) => sameChord(x.chord, c));
   const chip = (c: Chord) => { const hint = idea(c), a = analyze(c, key); return <button key={c.root + c.q + (c.bass ?? '')} type="button" {...chordDrag(c)} className={`chip ${toneClass(c)}${a.inKey ? '' : ' out'}${s.picked && sameChord(s.picked, c) && (s.picked.bass ?? null) === (c.bass ?? null) ? ' sel' : ''}`} onClick={() => pick(c)} onDoubleClick={() => addChord(c)} onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); addChord(c); } }} title={`${chordNotes(c).map(pretty).join(' ')}. ${a.roman}${hint ? '. Good next chord: ' + hint.reasons[0] : ''}`}>{chordName(c)}{hint && <i className="dot" aria-label="good next chord" />}</button>; };
+  return { key, sel, fromC, next, chip };
+}
+export function Palette() {
+  const s = useS(), d = s.doc, { key, sel, fromC, next, chip } = useChips();
+  const [tab, setTab] = useState<Tab>('key'), [grp, setGrp] = useState('basic'), [root, setRoot] = useState(0), [q, setQ] = useState('maj'), [bass, setBass] = useState(-1);
   const g = GROUPS.find((x) => x.id === grp)!, p = s.picked, pa = p && analyze(p, key);
   const custom: Chord = { root: spell(root + d.tonic, key), q, bass: bass < 0 ? null : spell(bass + d.tonic, key) };
   return <aside className="left panel" aria-label="Chords">

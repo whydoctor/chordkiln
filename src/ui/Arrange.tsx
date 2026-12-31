@@ -14,7 +14,7 @@ function Mini({ d, t, z }: { d: Doc; t: Track; z: number }) {
   const path = useMemo(() => { if (!notes.length) return ''; let lo = 127, hi = 0; for (const n of notes) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); } if (hi - lo < 8) { hi += 4; lo -= 4; } return notes.map((n) => `M${(n.t * z).toFixed(1)} ${(4 + (30 * (hi - n.p)) / (hi - lo)).toFixed(1)}h${Math.max(1.5, n.d * z - 1).toFixed(1)}`).join(''); }, [notes, z]);
   return <svg className="mini" width={viewEnd(d) * z} height={38}><path d={path} stroke={t.color} strokeWidth="2.5" fill="none" opacity={t.mute ? 0.3 : 0.9} /></svg>;
 }
-export function Arrange() {
+export function Arrange({ simple }: { simple?: boolean }) {
   const s = useS(), d = s.doc, [z, setZ] = useState(() => (innerWidth < 700 ? 0.04 : 0.058)), box = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null);
   const [drop, setDrop] = useState<{ i: number; rep: boolean } | null>(null), st = starts(d.clips), key = keyOf(d), end = viewEnd(d), bar = barTicks(d), beat = beatTicks(d), W = end * z, vo = voicings(d);
   useEffect(() => { let id = 0; const f = () => { const x = engine.now() * z; if (head.current) head.current.style.transform = `translateX(${x}px)`; const b = box.current; if (b && engine.playing) { const lead = (b.querySelector('.th') as HTMLElement)?.offsetWidth ?? 0, w = b.clientWidth - lead; if (x > b.scrollLeft + w - 30 || x < b.scrollLeft) b.scrollLeft = Math.max(0, x - 40); } id = requestAnimationFrame(f); }; f(); return () => cancelAnimationFrame(id); }, [z]);
@@ -45,7 +45,7 @@ export function Arrange() {
     <button className={'ms' + (t.mute ? ' m' : '')} aria-pressed={t.mute} title={`Mute ${t.name}`} aria-label={`Mute ${t.name}`} onClick={() => s.edit((x) => mapTrack(x, t.id, (y) => ({ ...y, mute: !y.mute })))}>M</button><button className={'ms' + (t.solo ? ' s' : '')} aria-pressed={t.solo} title={`Solo ${t.name}`} aria-label={`Solo ${t.name}`} onClick={() => s.edit((x) => mapTrack(x, t.id, (y) => ({ ...y, solo: !y.solo })))}>S</button></div>;
   const grid = { backgroundImage: `repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px ${bar * z}px)` };
   const every = Math.max(1, Math.ceil(26 / (bar * z)));
-  return <section className="arr" aria-label="Arrangement">
+  return <section className="arr" aria-label={simple ? 'Your chords' : 'Arrangement'}>
     <div className="scroller" ref={box} onWheel={(e) => { if (e.ctrlKey || e.metaKey) zoom(e.deltaY < 0 ? 1.12 : 0.89); }}>
       <div className="rows" style={{ width: `calc(var(--head) + ${W}px)` }}>
         <div className="row rul"><div className="th tools"><Menu label="Add track">{(close) => Object.entries(DEFAULTS).map(([id, p]) => <button key={id} onClick={() => { const t = newTrack(id, p.name, d.tracks.length); s.edit((x) => ({ ...x, tracks: [...x.tracks, t] })); s.set({ track: t.id, focus: 'roll', rightTab: 'track', notes: new Set() }); close(); }}>{p.name}</button>)}</Menu><IBtn n="minus" label="Zoom timeline out" onClick={() => zoom(0.8)} /><IBtn n="plus" label="Zoom timeline in" onClick={() => zoom(1.25)} /></div>
@@ -54,10 +54,10 @@ export function Arrange() {
           <div className="lane" ref={lane} style={grid} onPointerDown={() => s.set({ clips: new Set(), focus: 'clips' })} onDragOver={(e) => { if (drag.chord) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setDrop(where(tickAt(e, e.currentTarget))); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrop(null); }} onDrop={(e) => { e.preventDefault(); const w = where(tickAt(e, e.currentTarget)); if (drag.chord) addChord(drag.chord, w.i, w.rep); drag.chord = null; setDrop(null); }}>
             {d.clips.map((c, i) => { const ch = chordOf(c), w = c.d * z, a = ch && analyze(ch, key, vo[i].inversion); return <div key={c.id} role="button" tabIndex={0} aria-pressed={s.clips.has(c.id)} aria-label={ch ? `${chordName(ch)}, ${a!.roman}, ${c.d / beat} beats` : 'Rest'} className={`clip ${ch ? toneClass(ch) : 'rest'}${a && !a.inKey ? ' out' : ''}${s.clips.has(c.id) ? ' sel' : ''}`} style={{ left: st[i] * z, width: w - 2 }} title={ch ? chordNotes(ch).map(pretty).join(' ') : 'Rest'} onPointerDown={(e) => clipDown(e, c.id, false)} onKeyDown={(e) => { if (e.key === 'Enter') { s.set({ clips: new Set([c.id]), focus: 'clips', rightTab: 'chord' }); auditionClip(c.id); } }}>
               {w > 26 && <b>{ch ? chordName(ch) : 'Rest'}</b>}{w > 40 && a && <span>{a.roman}</span>}{w > 56 && <small>{+(c.d / beat).toFixed(2)} beats</small>}<i className="edge" onPointerDown={(e) => clipDown(e, c.id, true)} /></div>; })}
-            {!d.clips.length && <p className="empty">Drag a chord here, double-click one in the chord panel, or press Random or Genres.</p>}
+            {!d.clips.length && <p className="empty">{simple ? 'Press Generate for an idea, or pick a chord below and press Add.' : 'Drag a chord here, double-click one in the chord panel, or press Random or Genres.'}</p>}
             {drop && <i className={'drop' + (drop.rep ? ' rep' : '')} style={{ left: dropX!, width: drop.rep ? d.clips[drop.i].d * z - 2 : 3 }} />}
           </div></div>
-        {d.tracks.slice(1).map((t) => <div className="row" key={t.id}>{header(t)}<div className="lane" style={grid} onPointerDown={() => selTrack(t)}><Mini d={d} t={t} z={z} /></div></div>)}
+        {!simple && d.tracks.slice(1).map((t) => <div className="row" key={t.id}>{header(t)}<div className="lane" style={grid} onPointerDown={() => selTrack(t)}><Mini d={d} t={t} z={z} /></div></div>)}
         <div className="phwrap"><div className="ph" ref={head} /></div>
       </div>
     </div>
