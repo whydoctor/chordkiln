@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Doc } from '../model';
 import { useS } from '../store';
-import { Chord, chordName, quality } from '../theory/chords';
+import { Chord, chordName } from '../theory/chords';
 
 const P: Record<string, string> = {
   play: 'M4 2.5v11l9-5.5z', pause: 'M4 3h3v10H4zM9 3h3v10H9z', stop: 'M3.5 3.5h9v9h-9z', undo: 'M6 3 2.5 6.5 6 10M3 6.5h6a4 4 0 0 1 0 8H7', redo: 'M10 3l3.5 3.5L10 10M13 6.5H7a4 4 0 0 0 0 8h2',
@@ -12,7 +12,6 @@ const FILL = new Set(['play', 'pause', 'stop']);
 export const Icon = ({ n }: { n: string }) => <svg className="ic" viewBox="0 0 16 16" aria-hidden="true"><path d={P[n]} fill={FILL.has(n) ? 'currentColor' : 'none'} stroke={FILL.has(n) ? 'none' : 'currentColor'} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" /></svg>;
 export const IBtn = ({ n, label, on, ...r }: { n: string; label: string; on?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) => <button type="button" className={'ib' + (on ? ' on' : '')} title={label} aria-label={label} aria-pressed={on} {...r}><Icon n={n} /></button>;
 
-export const toneClass = (c: Chord) => 't-' + quality(c.q).tone;
 export const Field = ({ label, children, title }: { label: string; children: ReactNode; title?: string }) => <label className="field" title={title}><span>{label}</span>{children}</label>;
 
 export function NumField({ id, value, min, max, step = 1, onSet, label }: { id: string; value: number; min: number; max: number; step?: number; onSet: (n: number) => void; label: string }) {
@@ -38,6 +37,7 @@ export function Dialog({ title, onClose, children, wide }: { wide?: boolean; tit
   useEffect(() => { ref.current?.showModal(); }, []);
   return <dialog ref={ref} className={wide ? 'wide' : undefined} aria-label={title} onClose={onClose} onPointerDown={(e) => { if (e.target === ref.current) ref.current?.close(); }}><div className="dlg"><header><h2>{title}</h2><IBtn n="x" label="Close" onClick={() => ref.current?.close()} /></header>{children}</div></dialog>;
 }
+export const Star = ({ label }: { label?: string }) => <svg className="star" viewBox="0 0 20 20" role={label ? 'img' : undefined} aria-label={label} aria-hidden={!label}><path d="M10 1.8l2.4 5.1 5.6.7-4.1 3.9 1.1 5.5-5-2.7-5 2.7 1.1-5.5L2 7.6l5.6-.7z" /></svg>;
 /** The chord being dragged out of the palette (browsers hide drag data until the drop). */
 export const drag: { chord: Chord | null } = { chord: null };
 export const chordDrag = (c: Chord) => ({ draggable: true, onDragStart: (e: React.DragEvent) => { drag.chord = c; e.dataTransfer.setData('text/plain', chordName(c)); e.dataTransfer.effectAllowed = 'copy'; }, onDragEnd: () => { drag.chord = null; } });

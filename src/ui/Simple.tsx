@@ -5,7 +5,8 @@ import { useS } from '../store';
 import { analyze, chordName, chordNotes, diatonic, quality } from '../theory/chords';
 import { pretty } from '../theory/scales';
 import { Arrange } from './Arrange';
-import { IBtn, toneClass } from './bits';
+import { tint } from './theme';
+import { IBtn, Star } from './bits';
 import { useChips } from './Palette';
 import { Random } from './Toolbar';
 
@@ -14,10 +15,10 @@ function Picker() {
   const size = (by: number) => one && s.edit((x) => mapClips(x, s.clips, (c) => ({ ...c, d: Math.max(beat, c.d + by) })));
   return <section className="pick" aria-label="Chord picker">
     <div className="ptop"><b>Chords in your key</b><div className="seg"><button type="button" aria-pressed={!rich} onClick={() => setRich(false)}>Basic</button><button type="button" aria-pressed={rich} onClick={() => setRich(true)}>Colorful</button></div>
-      {fromC && <span className="tip"><i className="dot" /> goes well after {chordName(fromC)}</span>}
+      {fromC && <span className="tip"><Star /> goes well after {chordName(fromC)}</span>}
       {sel.length > 0 && <div className="acts end"><span>{sel.length > 1 ? `${sel.length} chords` : was ? chordName(was) : 'Rest'}</span>{one && <><IBtn n="minus" label="Make this chord shorter" disabled={one.d <= beat} onClick={() => size(-beat)} /><span className="tip">{+(one.d / beat).toFixed(2)} beats</span><IBtn n="plus" label="Make this chord longer" onClick={() => size(beat)} /></>}<button type="button" className="btn" onClick={() => { s.set({ focus: 'clips' }); deleteSelection(); }}>Delete</button></div>}</div>
     <div className="cols">{diatonic(key).map((r) => { const l = r.chords.filter((c) => c.q !== '5' && (rich ? ['ninth', 'sus', 'added'] : ['triad', 'seventh']).includes(quality(c.q).group)), show = l.length ? l : r.chords.slice(0, 2); return show.length ? <div className="chips" key={r.degree}>{show.map((c) => chip(c, true))}</div> : null; })}</div>
-    <div className="pbot">{p ? <><b className={toneClass(p)}>{chordName(p)}</b><span className="tip">{chordNotes(p).map(pretty).join(' ')}{analyze(p, key).inKey ? '' : ', outside your key'}</span>
+    <div className="pbot">{p ? <><b style={tint(p, d.tonic)}>{chordName(p)}</b><span className="tip">{chordNotes(p).map(pretty).join(' ')}{analyze(p, key).inKey ? '' : ', outside your key'}</span>
       <button type="button" className="btn hot" onClick={() => addChord(p)}>{one && was ? `Add after ${chordName(was)}` : 'Add to the end'}</button>{one && <button type="button" className="btn" onClick={() => addChord(p, d.clips.indexOf(one), true)}>Replace {was ? chordName(was) : 'the rest'}</button>}</> : <span className="tip">Click a chord to hear it. Then add it, or select one of yours above to replace it. To edit single notes, open Detailed view.</span>}</div>
   </section>;
 }

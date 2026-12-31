@@ -5,7 +5,8 @@ import { useS } from '../store';
 import { QUALITIES, analyze, chordName, chordNotes, explain, quality } from '../theory/chords';
 import { chroma, ivLabel, pretty, spell } from '../theory/scales';
 import { VOICINGS, Voicing } from '../theory/voicing';
-import { Field, IBtn, Slider, toneClass } from './bits';
+import { Field, IBtn, Slider } from './bits';
+import { tint } from './theme';
 import { INV } from './Palette';
 import { Volume } from './Toolbar';
 
@@ -16,7 +17,7 @@ function ChordTab() {
   const upd = (f: (c: Clip) => Clip) => { s.edit((x) => mapClips(x, ids, f)); auditionClip(one.id); };
   const lens = [...new Set([PPQ / 2, PPQ, PPQ * 1.5, PPQ * 2, PPQ * 3, PPQ * 4, PPQ * 6, PPQ * 8, PPQ * 16, one.d])].sort((x, y) => x - y);
   return <>
-    {sel.length > 1 ? <h2 className="big">{sel.length} chords</h2> : ch && a ? <div className="sum"><h2 className={'big ' + toneClass(ch)}>{chordName(ch)}</h2><p>{a.roman}{a.func ? `, ${a.func.toLowerCase()}` : ''}. {a.relation}.</p>
+    {sel.length > 1 ? <h2 className="big">{sel.length} chords</h2> : ch && a ? <div className="sum"><h2 className="big" style={tint(ch, d.tonic)}>{chordName(ch)}</h2><p>{a.roman}{a.func ? `, ${a.func.toLowerCase()}` : ''}. {a.relation}.</p>
       <div className="ivs">{chordNotes(ch).map((n, k) => <span key={k}><b>{pretty(n)}</b><small>{ivLabel(quality(ch.q).ivs[k])}</small></span>)}</div>
       {s.tips && explain(ch, key).map((x) => <p className="tip" key={x}>{x}</p>)}</div> : <h2 className="big">Rest</h2>}
     {ch && <><div className="two">

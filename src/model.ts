@@ -17,7 +17,9 @@ export const uid = () => Date.now().toString(36) + (n++).toString(36) + Math.ran
 export const keyOf = (d: Doc): Key => ({ tonic: d.tonic, scale: d.scale });
 export const beatTicks = (d: Pick<Doc, 'den'>) => (PPQ * 4) / d.den;
 export const barTicks = (d: Pick<Doc, 'num' | 'den'>) => beatTicks(d) * d.num;
-export const COLORS = ['#d98a4e', '#8fb3c9', '#74b89f', '#d3b356', '#c97a8d', '#a99bd0', '#b7b1a6'];
+export const COLORS = ['#b096ff', '#ff8acb', '#45dcc3', '#ffd95a', '#63b5ff', '#b0e85c', '#ff8c9e'];
+/** Colors from before the redesign; saved songs that use them get the new match. */
+const OLD = ['#d98a4e', '#8fb3c9', '#74b89f', '#d3b356', '#c97a8d', '#a99bd0', '#b7b1a6'];
 
 export const newClip = (c: Chord | null, d: number, o: Partial<Clip> = {}): Clip => ({ id: uid(), d, root: c?.root ?? null, q: c?.q ?? 'maj', bass: c?.bass ?? null, inv: null, voicing: 'close', oct: 4, v: 0.75, custom: null, ...o });
 export const newTrack = (inst: string, name: string, i: number, notes: NoteEv[] = []): Track => ({ id: uid(), name, kind: inst === 'drums' ? 'drums' : 'notes', color: COLORS[i % COLORS.length], inst, params: { ...DEFAULTS[inst].params }, vol: DEFAULTS[inst].vol, pan: 0, mute: false, solo: false, ch: inst === 'drums' ? 10 : (i % 15) + 1 >= 10 ? (i % 15) + 2 : (i % 15) + 1, notes });
@@ -145,7 +147,7 @@ export function parseDoc(raw: unknown): Doc {
     const inst = DEFAULTS[t.inst as string] ? (t.inst as string) : 'piano', base = newTrack(inst, 'Track', i), p: any = { ...base.params };
     for (const k of Object.keys(p)) if (isObj(t.params) && typeof t.params[k] === typeof p[k] && (typeof p[k] !== 'number' || isFinite(t.params[k]))) p[k] = t.params[k];
     if (!['sine', 'triangle', 'sawtooth', 'square'].includes(p.wave)) p.wave = base.params.wave;
-    return { ...base, id: str(t.id, uid()), name: str(t.name, base.name), kind: t.kind === 'chords' ? 'chords' : inst === 'drums' ? 'drums' : 'notes', color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : base.color, params: p, vol: num(t.vol, -60, 6, 0), pan: num(t.pan, -1, 1, 0), mute: !!t.mute, solo: !!t.solo, ch: Math.round(num(t.ch, 1, 16, base.ch)), ...(['melody', 'bass', 'arp', 'drums'].includes(t.role) ? { role: t.role as Role } : {}), ...(typeof t.style === 'string' ? { style: t.style.slice(0, 30) } : {}),
+    return { ...base, id: str(t.id, uid()), name: str(t.name, base.name), kind: t.kind === 'chords' ? 'chords' : inst === 'drums' ? 'drums' : 'notes', color: /^#[0-9a-f]{6}$/i.test(t.color) ? COLORS[OLD.indexOf(t.color)] ?? t.color : base.color, params: p, vol: num(t.vol, -60, 6, 0), pan: num(t.pan, -1, 1, 0), mute: !!t.mute, solo: !!t.solo, ch: Math.round(num(t.ch, 1, 16, base.ch)), ...(['melody', 'bass', 'arp', 'drums'].includes(t.role) ? { role: t.role as Role } : {}), ...(typeof t.style === 'string' ? { style: t.style.slice(0, 30) } : {}),
       notes: (Array.isArray(t.notes) ? t.notes : []).filter(isObj).map((x) => ({ id: uid(), p: Math.round(num(x.p, 0, 127, 60)), t: Math.round(num(x.t, 0, 1e7, 0)), d: Math.round(num(x.d, 1, 1e6, PPQ)), v: num(x.v, 0.01, 1, 0.8) })) };
   });
   const ci = tracks.findIndex((t) => t.kind === 'chords');

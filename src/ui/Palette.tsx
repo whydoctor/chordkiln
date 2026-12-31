@@ -3,10 +3,11 @@ import { PPQ, beatTicks, chordOf, keyOf } from '../model';
 import { addChord, pick } from '../actions';
 import { useS } from '../store';
 import { Chord, Group, QUALITIES, analyze, chordName, chordNotes, diatonic, outsideKey, quality, sameChord } from '../theory/chords';
-import { degreeLabel, chroma, pretty, scaleNotes, spell } from '../theory/scales';
+import { degreeLabel, chroma, mod12, pretty, scaleNotes, spell } from '../theory/scales';
 import { suggestNext } from '../theory/suggest';
 import { VOICINGS, Voicing } from '../theory/voicing';
-import { Field, IBtn, chordDrag, toneClass } from './bits';
+import { tint } from './theme';
+import { Field, IBtn, Star, chordDrag } from './bits';
 
 type Tab = 'key' | 'ideas' | 'outside' | 'build';
 const GROUPS: { id: string; name: string; g: Group[] }[] = [
@@ -19,7 +20,7 @@ export function useChips() {
   const sel = d.clips.filter((c) => s.clips.has(c.id)), from = [...sel].reverse().find((c) => c.root) ?? null, fromC = from && chordOf(from);
   const next = useMemo(() => (fromC ? suggestNext(fromC, key) : []), [fromC?.root, fromC?.q, key]);
   const idea = (c: Chord) => next.find((x) => sameChord(x.chord, c));
-  const chip = (c: Chord, notes = false) => { const hint = idea(c), a = analyze(c, key); return <button key={c.root + c.q + (c.bass ?? '')} type="button" {...chordDrag(c)} className={`chip ${toneClass(c)}${a.inKey ? '' : ' out'}${s.picked && sameChord(s.picked, c) && (s.picked.bass ?? null) === (c.bass ?? null) ? ' sel' : ''}`} onClick={() => pick(c)} onDoubleClick={() => addChord(c)} onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); addChord(c); } }} title={`${chordNotes(c).map(pretty).join(' ')}. ${a.roman}${hint ? '. Good next chord: ' + hint.reasons[0] : ''}`}>{chordName(c)}{notes && <small>{chordNotes(c).map(pretty).join(' ')}</small>}{hint && <i className="dot" aria-label="good next chord" />}</button>; };
+  const chip = (c: Chord, notes = false) => { const hint = idea(c), a = analyze(c, key); return <button key={c.root + c.q + (c.bass ?? '')} type="button" {...chordDrag(c)} style={tint(c, d.tonic)} data-ch={mod12(chroma(c.root)) + c.q} className={`chip${a.inKey ? '' : ' out'}${s.picked && sameChord(s.picked, c) && (s.picked.bass ?? null) === (c.bass ?? null) ? ' sel' : ''}`} onClick={() => pick(c)} onDoubleClick={() => addChord(c)} onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); addChord(c); } }} title={`${chordNotes(c).map(pretty).join(' ')}. ${a.roman}${hint ? '. Good next chord: ' + hint.reasons[0] : ''}`}>{chordName(c)}{notes && <small>{chordNotes(c).map(pretty).join(' ')}</small>}{hint && <Star label="good next chord" />}</button>; };
   return { key, sel, fromC, next, chip };
 }
 export function Palette() {
@@ -34,7 +35,7 @@ export function Palette() {
       {tab === 'key' && <>
         <div className="seg">{GROUPS.map((x) => <button key={x.id} aria-pressed={grp === x.id} onClick={() => setGrp(x.id)}>{x.name}</button>)}</div>
         {diatonic(key).map((r) => { const l = r.chords.filter((c) => g.g.includes(quality(c.q).group) && c.q !== '5'); const show = l.length ? l : r.chords.slice(0, 3); return show.length ? <div className="deg" key={r.degree}><span className="rn">{r.roman}</span><div className="chips">{show.map((c) => chip(c))}</div></div> : null; })}
-        {s.tips && <p className="tip">Click to hear a chord. Double-click or drag to add it. A dot marks a good next chord after the one you’ve selected.</p>}</>}
+        {s.tips && <p className="tip">Click to hear a chord. Double-click or drag to add it. A star marks a good next chord after the one you’ve selected.</p>}</>}
       {tab === 'ideas' && (fromC ? <><h3>After {chordName(fromC)}</h3>{next.map((x) => <div className="idea" key={x.chord.root + x.chord.q}>{chip(x.chord)}<p>{x.reasons.join('. ')}.</p><IBtn n="plus" label={`Add ${chordName(x.chord)}`} onClick={() => addChord(x.chord)} /></div>)}{s.tips && <p className="tip">These are options, not rules. If something else sounds better, use it.</p>}</> : <p className="tip">Select a chord on the timeline to see where it could go next.</p>)}
       {tab === 'outside' && outsideKey(key).map((x) => <section key={x.title}><h3>{x.title}</h3><p className="tip">{x.hint}</p><div className="chips">{x.chords.map((c) => chip(c))}</div></section>)}
       {tab === 'build' && <>
@@ -44,7 +45,7 @@ export function Palette() {
         <div className="chips">{chip(custom)}</div></>}
     </div>
     <footer>
-      {p && pa ? <div className="picked"><div><b className={toneClass(p)}>{chordName(p)}</b> <span>{pa.roman}</span><small>{chordNotes(p).map(pretty).join(' ')}</small><small>{pa.relation}</small></div>
+      {p && pa ? <div className="picked"><div><b style={tint(p, d.tonic)}>{chordName(p)}</b> <span>{pa.roman}</span><small>{chordNotes(p).map(pretty).join(' ')}</small><small>{pa.relation}</small></div>
         <div className="acts"><button className="btn hot" onClick={() => addChord(p)}>Add</button>{sel.length === 1 && <button className="btn" onClick={() => addChord(p, d.clips.indexOf(sel[0]), true)}>Replace</button>}</div></div> : <p className="tip">Pick a chord to see its notes.</p>}
       <details><summary>Settings for new chords</summary><div className="two">
         <Field label="Length"><select id="n-len" value={s.nLen} onChange={(e) => s.set({ nLen: +e.target.value })}>{[...new Set([PPQ, PPQ * 2, PPQ * 3, PPQ * 4, PPQ * 8, s.nLen])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n / beatTicks(d)} beats</option>)}</select></Field>

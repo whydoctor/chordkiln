@@ -8,6 +8,17 @@ import { useS } from '../store';
 import { SCALES, pretty, tonicName } from '../theory/scales';
 import { IBtn, Icon, Menu, NumField } from './bits';
 
+/** The kiln keeps time: it bobs on each beat and opens its mouth while music plays. */
+function Mascot() {
+  const body = useRef<SVGGElement>(null), mouth = useRef<SVGPathElement>(null);
+  useEffect(() => {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)'); let id = 0, still = true;
+    const f = () => { if (engine.playing && !calm.matches) { const b = beatTicks(useS.getState().doc), k = Math.pow(1 - (engine.now() % b) / b, 2); body.current?.setAttribute('style', `transform:scale(${1 + 0.09 * k},${1 - 0.13 * k})`); mouth.current?.setAttribute('d', `M11 20h10v${1.5 + 5 * k}a5 3.4 0 0 1-10 0z`); still = false; } else if (!still) { still = true; body.current?.removeAttribute('style'); mouth.current?.setAttribute('d', SMILE); } id = requestAnimationFrame(f); };
+    f(); return () => cancelAnimationFrame(id);
+  }, []);
+  return <svg viewBox="0 0 32 32" aria-hidden="true"><g ref={body} className="kiln"><path className="body" d="M3 29V15a13 13 0 0 1 26 0v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><circle className="eye" cx="11" cy="14" r="2.3" /><circle className="eye" cx="21" cy="14" r="2.3" /><path ref={mouth} className="mouth" d={SMILE} /></g></svg>;
+}
+const SMILE = 'M11 20h10a5 5 0 0 1-10 0z';
 function Position() {
   const ref = useRef<HTMLOutputElement>(null);
   useEffect(() => { let id = 0, last = ''; const f = () => { const d = useS.getState().doc, t = engine.now(), bar = barTicks(d), s = `${Math.floor(t / bar) + 1}.${Math.floor((t % bar) / beatTicks(d)) + 1}`; if (s !== last && ref.current) ref.current.textContent = last = s; id = requestAnimationFrame(f); }; f(); return () => cancelAnimationFrame(id); }, []);
@@ -31,16 +42,16 @@ export function Random({ panel }: { panel?: boolean }) {
     <div className="two">{box('chords', 'Chords')}{box('melody', 'Melody')}{box('bass', 'Bass')}{box('drums', 'Drums')}{box('arp', 'Arp or stabs')}</div>
     <select id="g-where" aria-label="Where to put it" value={g.append ? 'end' : 'all'} onChange={(e) => up({ append: e.target.value === 'end' })}><option value="all">Replace the ticked parts</option><option value="end">Add to the end of the song</option></select>
     {box('play', 'Play it on repeat')}{gr && <label className="chk" title="Gives the ticked parts this genre’s instruments the first time you use it"><input id="g-sounds" type="checkbox" checked={g.sounds !== false} onChange={(e) => up({ sounds: e.target.checked })} />Use {gr.name.toLowerCase()} sounds</label>}
-    <button type="button" className="btn hot gen" onClick={randomIdea}><Icon n="dice" />Generate</button>
+    <button type="button" className="btn hot gen" onClick={(e) => { const d = e.currentTarget.querySelector('.ic'); d?.classList.remove('tumble'); void (d as SVGElement | null)?.getBoundingClientRect(); d?.classList.add('tumble'); randomIdea(); }}><Icon n="dice" />Generate</button>
     <small>Press again for another. Undo brings back the one before.</small></div>;
 }
 export function Volume() { const s = useS(); return <label className="vol" title="Overall volume"><span>Volume</span><input id="master" aria-label="Overall volume" type="range" min={0} max={1} step={0.01} value={s.master} onChange={(e) => s.set({ master: +e.target.value })} /></label>; }
 export function Toolbar({ openProjects, openGenres, openHelp }: { openProjects: () => void; openGenres: () => void; openHelp: () => void }) {
   const s = useS(), d = s.doc, [name, setName] = useState<string | null>(null);
   const rename = () => { if (name !== null && name.trim() && name !== d.name) s.edit((x) => ({ ...x, name: name.trim().slice(0, 80) })); setName(null); };
-  const simple = s.view === 'simple';
+  const simple = s.view === 'simple', other = s.theme === 'purple' ? 'blue' : 'purple';
   return <header className={'bar' + (simple ? ' sb' : '')}>
-    <div className="grp brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 28V15a11 11 0 0 1 22 0v13h-7V16a4 4 0 0 0-8 0v12z" /></svg><b title="Shape your sound.">ChordKiln</b></div>
+    <div className="grp brand"><Mascot /><b title="Shape your sound.">ChordKiln</b></div>
     <div className="grp"><input id="project-name" className="name" aria-label="Project name" title="Project name" value={name ?? d.name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
       <button className="btn" type="button" onClick={openProjects}>Projects</button>{!simple && <button className="btn" type="button" title="Start from a genre" onClick={openGenres}>Genres</button>}
       <span className={'saved ' + s.saved} role="status">{s.saved === 'off' ? 'Not saved' : <i title={s.saved === 'saved' ? 'Saved in this browser' : 'Saving'} className={s.saved} aria-label={s.saved === 'saved' ? 'Saved' : 'Saving'} role="img">{s.saved === 'saved' ? '✓' : '…'}</i>}</span></div>
@@ -56,6 +67,6 @@ export function Toolbar({ openProjects, openGenres, openHelp }: { openProjects: 
         <button onClick={go(() => exportFile('midi'))}><b>All tracks, MIDI</b><small>One file, each instrument on its own track</small></button>
         {d.tracks.map((t) => <button key={t.id} disabled={!trackNotes(d, t).length} onClick={go(() => exportFile('midi', [t.id], t.name))}><i style={{ background: t.color }} />{t.name} only, MIDI</button>)}
         <button onClick={go(() => { void saveNow(); return exportFile('project'); })}><b>Project file</b><small>Everything, to back up or open on another computer</small></button></>; }}</Menu>
-      <button type="button" className="btn view" title={simple ? 'Show every track, tool and setting' : 'Show just ideas, chords and notes'} onClick={() => s.set({ view: simple ? 'detailed' : 'simple', focus: 'clips', notes: new Set() })}>{simple ? 'Detailed view' : 'Simple view'}</button>{!simple && <><IBtn n="left" label="Show or hide the chord panel" on={s.left} onClick={() => s.set({ left: !s.left })} /><IBtn n="right" label="Show or hide the details panel" on={s.right} onClick={() => s.set({ right: !s.right })} /></>}<IBtn n="help" label="Shortcuts and tips" onClick={openHelp} /></div>
+      <button type="button" className="btn view" title={simple ? 'Show every track, tool and setting' : 'Show just ideas, chords and notes'} onClick={() => s.set({ view: simple ? 'detailed' : 'simple', focus: 'clips', notes: new Set() })}>{simple ? 'Detailed view' : 'Simple view'}</button>{!simple && <><IBtn n="left" label="Show or hide the chord panel" on={s.left} onClick={() => s.set({ left: !s.left })} /><IBtn n="right" label="Show or hide the details panel" on={s.right} onClick={() => s.set({ right: !s.right })} /></>}<button type="button" className="swatch" title={`Switch to ${other}`} aria-label={`Switch to ${other} colors`} style={{ ['--next' as string]: other === 'blue' ? '#3f97ff' : '#9a78ff' }} onClick={() => s.set({ theme: other })}><i /></button><IBtn n="help" label="Shortcuts and tips" onClick={openHelp} /></div>
   </header>;
 }

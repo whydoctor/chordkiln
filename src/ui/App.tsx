@@ -31,7 +31,7 @@ const KEYS = [['Space', 'Play or pause'], ['Ctrl+S', 'Save'], ['Ctrl+Z, Ctrl+Y',
 function Help({ close }: { close: () => void }) {
   const s = useS();
   return <Dialog title="Shortcuts and tips" onClose={close}><dl className="keys">{KEYS.map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl>
-    <h3>Piano roll colors</h3><p>Bright copper rows with a solid edge are the chord’s root. Darker copper rows are its other notes. Green rows with a dotted edge are extensions such as the 9th. Plain gray rows are in the scale, and the darkest rows are outside it. The numbers show each note’s place in the chord.</p>
+    <h3>Chord colors</h3><p>Color shows how far a chord’s root is from your home note, so chords built on the same note always match.</p><h3>Piano roll rows</h3><p>Each chord tints the rows below it with its own color. The brightest rows, with a solid edge, are the chord’s root. Softer rows are its other notes. Rows with a dotted edge are extensions such as the 9th. Plain rows are in the scale, and the darkest rows are outside it. The numbers show each note’s place in the chord.</p>
     <h3>Into FL Studio</h3><p>Export all tracks as MIDI, then in FL Studio use File, Import, MIDI file.</p>
     <label className="chk"><input id="tips" type="checkbox" checked={s.tips} onChange={(e) => s.set({ tips: e.target.checked })} />Show theory explanations and tips</label></Dialog>;
 }

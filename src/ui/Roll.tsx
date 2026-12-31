@@ -8,12 +8,14 @@ import { Chord, chordName, quality } from '../theory/chords';
 import { chroma, degreeLabel, ivLabel, mod12, pretty, semis, spell } from '../theory/scales';
 import { viewEnd } from './Arrange';
 import { IBtn } from './bits';
+import { chordColor, colors } from './theme';
 
 const KEY = 58, RUL = 18, TOP = 40, VEL = 64, HI = 108, LO = 21;
 const SNAPS: [string, number][] = [['1/4', PPQ], ['1/4 dotted', PPQ * 1.5], ['1/4 triplet', (PPQ * 2) / 3], ['1/8', PPQ / 2], ['1/8 dotted', PPQ * 0.75], ['1/8 triplet', PPQ / 3], ['1/16', PPQ / 4], ['1/16 dotted', PPQ * 0.375], ['1/16 triplet', PPQ / 6], ['1/32', PPQ / 8], ['Off', 0]];
 const GEN = ['1', '♭2', '2', '♭3', '3', '4', '♭5', '5', '♭6', '6', '♭7', '7'];
 const ivOf = (p: number, c: Chord) => { const by = mod12(p - chroma(c.root)), iv = quality(c.q).ivs.find((i) => mod12(semis(i)) === by); return iv ? ivLabel(iv) : GEN[by]; };
 const S = () => useS.getState();
+const box4 = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 4) => { g.beginPath(); g.roundRect(x, y, Math.max(1, w), Math.max(1, h), Math.min(r, w / 2, h / 2)); };
 type Hit = { n: NoteEv; edge: boolean } | null;
 
 export function Roll() {
@@ -25,40 +27,40 @@ export function Roll() {
   const size = () => { if (sp.current) { sp.current.style.width = KEY + viewEnd(S().doc) * v.zx + 'px'; sp.current.style.height = TOP + rows() * rowH() + VEL + 'px'; } v.dirty = true; };
 
   const draw = () => {
-    const c = cv.current, b = box.current; if (!c || !b) return; const g = c.getContext('2d')!, dpr = devicePixelRatio || 1, { W, H } = v, st = S(), d = st.doc, tr = curTrack(), key = keyOf(d), sl = b.scrollLeft, sT = b.scrollTop, zx = v.zx, rh = rowH(), isD = tr.kind === 'drums', bot = H - VEL;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = '600 11px "Barlow Semi Condensed",sans-serif'; g.textBaseline = 'middle';
+    const c = cv.current, b = box.current; if (!c || !b) return; const g = c.getContext('2d')!, P = colors(), dpr = devicePixelRatio || 1, { W, H } = v, st = S(), d = st.doc, tr = curTrack(), key = keyOf(d), sl = b.scrollLeft, sT = b.scrollTop, zx = v.zx, rh = rowH(), isD = tr.kind === 'drums', bot = H - VEL;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = '600 11px "Baloo 2",sans-serif'; g.textBaseline = 'middle';
     const X = (tk: number) => KEY + tk * zx - sl, Y = (r: number) => TOP + r * rh - sT, t0 = sl / zx, t1 = (sl + W - KEY) / zx, r0 = Math.max(0, Math.floor(sT / rh)), r1 = Math.min(rows() - 1, Math.ceil((sT + bot - TOP) / rh));
-    g.fillStyle = '#1b1c1e'; g.fillRect(0, 0, W, H);
+    g.fillStyle = P.g0; g.fillRect(0, 0, W, H);
     g.save(); g.beginPath(); g.rect(KEY, TOP, W - KEY, bot - TOP); g.clip();
-    for (let r = r0; r <= r1; r++) { const role = isD ? 'scale' : pitchRole(pitchAt(r), null, key); g.fillStyle = role === 'out' ? '#191a1c' : isD && r % 2 ? '#25272a' : '#292b2e'; g.fillRect(KEY, Y(r), W, rh - 1); }
+    for (let r = r0; r <= r1; r++) { const role = isD ? 'scale' : pitchRole(pitchAt(r), null, key); g.fillStyle = role === 'out' ? P.out : isD && r % 2 ? P.g1 : P.g2; g.fillRect(KEY, Y(r), W, rh - 1); }
     const ss = starts(d.clips);
-    if (!isD) d.clips.forEach((cl, i) => { const ch = chordOf(cl); if (!ch || ss[i] > t1 || ss[i] + cl.d < t0) return; const x = X(ss[i]), w = cl.d * zx - 1;
-      for (let r = r0; r <= r1; r++) { const role = pitchRole(pitchAt(r), ch, key), y = Y(r); if (role === 'scale' || role === 'out') continue; g.fillStyle = role === 'root' ? '#6b4526' : role === 'chord' ? '#47372b' : '#30393a'; g.fillRect(x, y, w, rh - 1); if (role === 'root') { g.fillStyle = '#d98a4e'; g.fillRect(x, y, 3, rh - 1); } if (role === 'ext') { g.fillStyle = '#74b89f'; for (let k = 0; k < w; k += 10) g.fillRect(x + k, y + rh - 2, 4, 1); }
-        if (rh >= 12 && w > 24) { g.fillStyle = role === 'root' ? '#f0b98a' : role === 'chord' ? '#b89a80' : '#8fbcab'; g.fillText(ivOf(pitchAt(r), ch), Math.max(x, KEY) + 7, y + rh / 2); } } });
+    if (!isD) d.clips.forEach((cl, i) => { const ch = chordOf(cl); if (!ch || ss[i] > t1 || ss[i] + cl.d < t0) return; const x = X(ss[i]), w = cl.d * zx - 1, col = chordColor(ch, d.tonic);
+      for (let r = r0; r <= r1; r++) { const role = pitchRole(pitchAt(r), ch, key), y = Y(r); if (role === 'scale' || role === 'out') continue; g.fillStyle = col; g.globalAlpha = role === 'root' ? 0.5 : role === 'chord' ? 0.24 : 0.1; g.fillRect(x, y, w, rh - 1); g.globalAlpha = 1; if (role === 'root') { g.fillRect(x, y, 4, rh - 1); } if (role === 'ext') { for (let k = 0; k < w; k += 10) g.fillRect(x + k, y + rh - 2, 4, 1); }
+        if (rh >= 12 && w > 24) { g.fillStyle = role === 'root' ? P.ink : P.dim; g.fillText(ivOf(pitchAt(r), ch), Math.max(x, KEY) + 7, y + rh / 2); } } });
     const beat = beatTicks(d), bar = barTicks(d), step = st.snap * zx >= 7 ? st.snap : 0;
     const lines = (every: number, col: string) => { g.fillStyle = col; for (let k = Math.floor(t0 / every); k * every <= t1; k++) g.fillRect(Math.round(X(k * every)), TOP, 1, H); };
     if (step) lines(step, 'rgba(255,255,255,.035)'); if (beat * zx > 6) lines(beat, 'rgba(255,255,255,.08)'); lines(bar, 'rgba(255,255,255,.24)');
     if (st.ghosts && !isD) { for (const o of d.tracks) { if (o.id === tr.id || o.kind === 'drums') continue; g.strokeStyle = o.color; g.globalAlpha = 0.45; for (const n of trackNotes(d, o)) { if (n.t > t1 || n.t + n.d < t0) continue; g.strokeRect(X(n.t) + 1.5, Y(rowOf(n.p)) + 2.5, Math.max(2, n.d * zx - 3), rh - 6); } } g.globalAlpha = 1; }
     const now = engine.now(), notes = trackNotes(d, tr);
     for (const n of notes) { const r = rowOf(n.p); if (r < 0 || n.t > t1 || n.t + n.d < t0) continue; const x = X(n.t), y = Y(r), w = Math.max(3, n.d * zx - 1), sel = st.notes.has(n.id), hot = engine.playing && now >= n.t && now < n.t + n.d;
-      g.globalAlpha = 0.5 + 0.5 * n.v; g.fillStyle = hot ? '#ffe9d2' : tr.color; g.fillRect(x, y, w, rh - 1); g.globalAlpha = 1; g.strokeStyle = sel ? '#fff' : 'rgba(0,0,0,.55)'; g.lineWidth = sel ? 2 : 1; g.strokeRect(x + (sel ? 1 : 0.5), y + (sel ? 1 : 0.5), w - (sel ? 2 : 1), rh - (sel ? 3 : 2)); g.lineWidth = 1;
-      if (st.labels !== 'off' && !isD && w > 20 && rh >= 11) { const h = clipAt(d.clips, n.t), ch = h && chordOf(h.clip); g.fillStyle = '#16110c'; g.fillText(st.labels === 'degrees' ? degreeLabel(n.p, key) : st.labels === 'intervals' && ch ? ivOf(n.p, ch) : pretty(spell(n.p, key)) + (Math.floor(n.p / 12) - 1), x + 5, y + rh / 2 + 0.5); } }
+      g.globalAlpha = 0.5 + 0.5 * n.v; g.fillStyle = hot ? '#fff' : tr.color; box4(g, x, y, w, rh - 1); g.fill(); g.globalAlpha = 1; g.strokeStyle = sel ? '#fff' : 'rgba(0,0,0,.55)'; g.lineWidth = sel ? 2 : 1; box4(g, x + (sel ? 1 : 0.5), y + (sel ? 1 : 0.5), w - (sel ? 2 : 1), rh - (sel ? 3 : 2)); g.stroke(); g.lineWidth = 1;
+      if (st.labels !== 'off' && !isD && w > 20 && rh >= 11) { const h = clipAt(d.clips, n.t), ch = h && chordOf(h.clip); g.fillStyle = P.on; g.fillText(st.labels === 'degrees' ? degreeLabel(n.p, key) : st.labels === 'intervals' && ch ? ivOf(n.p, ch) : pretty(spell(n.p, key)) + (Math.floor(n.p / 12) - 1), x + 5, y + rh / 2 + 0.5); } }
     if (v.box) { g.strokeStyle = '#fff'; g.fillStyle = 'rgba(255,255,255,.08)'; const m = v.box, a = [Math.min(m.x, m.x2), Math.min(m.y, m.y2), Math.abs(m.x2 - m.x), Math.abs(m.y2 - m.y)] as const; g.fillRect(...a); g.strokeRect(...a); }
     g.restore();
     // velocity lane
-    g.fillStyle = '#202225'; g.fillRect(0, bot, W, VEL); g.fillStyle = '#45494e'; g.fillRect(0, bot, W, 1); g.save(); g.beginPath(); g.rect(KEY, bot + 1, W - KEY, VEL); g.clip();
+    g.fillStyle = P.g1; g.fillRect(0, bot, W, VEL); g.fillStyle = P.line; g.fillRect(0, bot, W, 1); g.save(); g.beginPath(); g.rect(KEY, bot + 1, W - KEY, VEL); g.clip();
     for (const n of notes) { if (n.t > t1 || n.t < t0 - 200) continue; const h = n.v * (VEL - 10), x = X(n.t); g.fillStyle = st.notes.has(n.id) ? '#fff' : tr.color; g.fillRect(x, H - h, 3, h); g.fillRect(x, H - h, 8, 3); } g.restore();
     // ruler and chord strip
-    g.fillStyle = '#202225'; g.fillRect(0, 0, W, TOP); g.save(); g.beginPath(); g.rect(KEY, 0, W, TOP); g.clip();
-    if (d.loop.on) { g.fillStyle = 'rgba(217,138,78,.35)'; g.fillRect(X(d.loop.a), 0, (d.loop.b - d.loop.a) * zx, 5); }
-    g.fillStyle = '#b1ada6'; const ev = Math.max(1, Math.ceil(26 / (bar * zx))); for (let k = Math.floor(t0 / bar); k * bar <= t1; k++) if (k % ev === 0) g.fillText(String(k + 1), X(k * bar) + 4, 10);
-    d.clips.forEach((cl, i) => { const ch = chordOf(cl); if (ss[i] > t1 || ss[i] + cl.d < t0) return; const x = X(ss[i]), w = cl.d * zx - 1; g.fillStyle = st.clips.has(cl.id) ? '#6b4526' : '#33363a'; g.fillRect(x, RUL, w, TOP - RUL - 1); if (ch && w > 16) { g.save(); g.beginPath(); g.rect(x, RUL, w - 2, 22); g.clip(); g.fillStyle = '#ece8e2'; g.font = '600 13px "Barlow Semi Condensed",sans-serif'; g.fillText(chordName(ch), Math.max(x, KEY) + 6, RUL + 11); g.restore(); } }); g.restore();
+    g.fillStyle = P.g1; g.fillRect(0, 0, W, TOP); g.save(); g.beginPath(); g.rect(KEY, 0, W, TOP); g.clip();
+    if (d.loop.on) { g.fillStyle = P.acc; g.fillRect(X(d.loop.a), 0, (d.loop.b - d.loop.a) * zx, 5); }
+    g.fillStyle = P.dim; const ev = Math.max(1, Math.ceil(26 / (bar * zx))); for (let k = Math.floor(t0 / bar); k * bar <= t1; k++) if (k % ev === 0) g.fillText(String(k + 1), X(k * bar) + 4, 10);
+    d.clips.forEach((cl, i) => { const ch = chordOf(cl); if (ss[i] > t1 || ss[i] + cl.d < t0) return; const x = X(ss[i]), w = cl.d * zx - 1; g.fillStyle = ch ? chordColor(ch, d.tonic) : P.g3; box4(g, x + 1, RUL, w - 1, TOP - RUL - 1, 6); g.fill(); if (st.clips.has(cl.id)) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1; } if (ch && w > 16) { g.save(); g.beginPath(); g.rect(x, RUL, w - 2, 22); g.clip(); g.fillStyle = P.on; g.font = '700 14px "Barlow Semi Condensed",sans-serif'; g.fillText(chordName(ch), Math.max(x, KEY) + 6, RUL + 11); g.restore(); } }); g.restore();
     // keys
     g.save(); g.beginPath(); g.rect(0, TOP, KEY, bot - TOP); g.clip(); const ch = activeChord(now);
     for (let r = r0; r <= r1; r++) { const p = pitchAt(r), y = Y(r), black = [1, 3, 6, 8, 10].includes(p % 12), role = isD ? 'scale' : pitchRole(p, ch, key), down = v.key === p || (engine.playing && notes.some((n) => n.p === p && now >= n.t && now < n.t + n.d));
-      g.fillStyle = down ? '#f0a56b' : isD ? '#33363a' : black ? '#17181a' : '#d9d5ce'; g.fillRect(0, y, KEY - 1, rh - 1); if (role === 'root' || role === 'chord') { g.fillStyle = role === 'root' ? '#c9702f' : '#8a6a4f'; g.fillRect(KEY - 6, y, 5, rh - 1); }
-      g.fillStyle = down ? '#16110c' : isD ? '#ece8e2' : black ? '#96918a' : '#2b2826'; if (isD) g.fillText(DRUMS[r][1], 5, y + rh / 2); else if (p % 12 === 0 || rh >= 14) g.fillText(pretty(spell(p, key)) + (p % 12 === 0 ? Math.floor(p / 12) - 1 : ''), 6, y + rh / 2 + 0.5); }
-    g.restore(); g.fillStyle = '#b1ada6'; g.fillText('Velocity', 6, bot + 14); g.fillStyle = '#45494e'; g.fillRect(KEY - 1, 0, 1, H);
+      g.fillStyle = down ? P.acc : isD ? P.g3 : black ? P.g0 : '#f3efff'; g.fillRect(0, y, KEY - 1, rh - 1); if (role === 'root' || role === 'chord') { g.fillStyle = chordColor(ch!, d.tonic); g.fillRect(KEY - (role === 'root' ? 11 : 6), y, role === 'root' ? 10 : 5, rh - 1); }
+      g.fillStyle = down ? P.on : isD ? P.ink : black ? P.dim : P.g0; if (isD) g.fillText(DRUMS[r][1], 5, y + rh / 2); else if (p % 12 === 0 || rh >= 14) g.fillText(pretty(spell(p, key)) + (p % 12 === 0 ? Math.floor(p / 12) - 1 : ''), 6, y + rh / 2 + 0.5); }
+    g.restore(); g.fillStyle = P.dim; g.fillText('Velocity', 6, bot + 14); g.fillStyle = P.line; g.fillRect(KEY - 1, 0, 1, H);
     const px = X(now); if (px >= KEY) { g.fillStyle = '#fff'; g.fillRect(px, 0, 1.5, H); }
   };
   useEffect(() => {
