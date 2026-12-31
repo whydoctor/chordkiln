@@ -41,7 +41,7 @@ export const useS = create<State>((set, get) => ({
   track: first.tracks[0].id, clips: new Set(), notes: new Set(), focus: 'clips', tool: 'draw', snap: PPQ / 4, lock: false, ghosts: true, labels: 'names',
   view: 'simple', theme: 'purple',
   playing: false, metro: false, master: 0.8, tips: true, moveKey: true, left: true, right: typeof innerWidth === 'undefined' || innerWidth > 1180 || innerWidth <= 860, rightTab: 'chord', pane: 'palette',
-  picked: null, nOct: 4, nVoicing: 'close', nInv: null, nVel: 0.75, nLen: PPQ * 4, gen: { bars: 4, chords: true, melody: true, bass: true, arp: false, drums: false, style: 'any', append: false, play: true, bpm: null, mood: 'any', key: null, sounds: true }, toast: '', saved: 'saved', clipBoard: [], noteBoard: [],
+  picked: null, nOct: 4, nVoicing: 'close', nInv: null, nVel: 0.75, nLen: PPQ * 4, gen: { bars: 4, chords: true, melody: true, bass: true, arp: true, drums: true, style: 'any', append: false, play: true, bpm: null, mood: 'any', key: null, sounds: true }, toast: '', saved: 'saved', clipBoard: [], noteBoard: [],
   set: (u) => set(u),
   edit: (f) => set((s) => pushed(s, f(s.doc))),
   preview: (doc) => set({ doc }),

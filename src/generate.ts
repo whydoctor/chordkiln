@@ -4,7 +4,7 @@ import { Chord, chordNotes, diatonic, quality } from './theory/chords';
 import { Key, chroma, mod12, scaleChromas } from './theory/scales';
 import { scoreMove } from './theory/suggest';
 
-export interface GenOptions { bars: number; chords: boolean; melody: boolean; bass: boolean; arp: boolean; drums: boolean; style: string; append: boolean; play: boolean; /** Tempo for the next roll; null keeps the song's own. */ /** Give the parts the genre's instruments, unless they already have them. */ sounds?: boolean; bpm?: number | null; mood?: string; /** Key for the next roll; null keeps the song's own. */ key?: Key | null }
+export interface GenOptions { bars: number; chords: boolean; melody: boolean; bass: boolean; arp: boolean; drums: boolean; style: string; append: boolean; play: boolean; /** Tempo for the next roll; null keeps the song's own. */ /** Give the parts the genre's instruments, unless they already have them. */ sounds?: boolean; /** Parts to empty because the chosen genre doesn't use them. */ clear?: Role[]; bpm?: number | null; mood?: string; /** Key for the next roll; null keeps the song's own. */ key?: Key | null }
 export type Rng = () => number;
 const pickW = <T,>(l: T[], w: (x: T) => number, r: Rng): T => { const ws = l.map(w), sum = ws.reduce((a, b) => a + b, 0); let k = r() * sum; for (let i = 0; i < l.length; i++) if ((k -= ws[i]) <= 0) return l[i]; return l[l.length - 1]; };
 const one = <T,>(l: T[], r: Rng) => l[Math.floor(r() * l.length)];
@@ -170,6 +170,7 @@ export function generate(doc: Doc, o: GenOptions, style: Partial<Clip> = {}, r: 
   const outfit = (t: Track, s: { inst?: string; name?: string; vol?: number; pan?: number; params?: object } | undefined): Track => { if (!g || !o.sounds || !s || t.style === g.id) return t; const f = t.kind === 'drums' ? newTrack('drums', 'Drums', 0) : newTrack(s.inst!, s.name!, 0); return { ...dress({ ...t, inst: f.inst, name: f.name, params: f.params, vol: f.vol, pan: 0 }, s), style: g.id }; };
   if (o.chords && g) d = { ...d, tracks: d.tracks.map((t) => (t.kind === 'chords' ? outfit(t, g.chords) : t)) };
   if (o.chords) { const gap = from - clipsEnd(d.clips), keep = o.append ? [...d.clips, ...(gap > 0 ? [newClip(null, gap)] : [])] : []; d = { ...d, clips: [...keep, ...(g ? genreChords(d, bars, r, g, style) : makeChords(d, bars, r, style))] }; }
+  if (o.clear?.length && !o.append) d = { ...d, tracks: d.tracks.map((t) => (o.clear!.some((c) => t.role === c || (!t.role && (c === 'drums' ? t.kind === 'drums' : c === 'arp' && /^(arp|stabs)/i.test(t.name)))) ? { ...t, notes: [] } : t)) };
   for (const part of ['melody', 'bass', 'arp', 'drums'] as const) {
     if (!o[part]) continue;
     const [d2, t] = lane(d, part, g);
@@ -189,5 +190,5 @@ export function fromGenre(id: string, bars: number, r: Rng = Math.random, bpm?: 
   const g = genre(id)!, d = emptyDoc(`${g.name} idea`), opts = { style: id, bars, chords: true, melody: true, bass: true, arp: !!g.arp, drums: !!g.drums };
   d.bpm = bpm ?? g.bpm; d.tonic = Math.floor(r() * 12); d.scale = one(g.scales, r);
   const chords = newTrack(g.chords.inst, g.chords.name, 0); d.tracks = [{ ...dress(chords, g.chords), kind: 'chords', style: id }];
-  return { doc: generate(d, { ...opts, append: false, play: true }, {}, r).doc, opts };
+  return { doc: { ...generate(d, { ...opts, append: false, play: true }, {}, r).doc, made: { style: id, mood: null } }, opts };
 }

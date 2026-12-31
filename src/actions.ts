@@ -1,7 +1,9 @@
 import { Clip, Doc, NoteEv, PPQ, chordOf, clampP, clipAt, clipsEnd, insertClips, keyOf, mapTrack, moveNotes, newClip, songEnd, starts, trackNotes, uid, voicings } from './model';
 import { toMidi } from './midi';
 import { removeProject, saveFile, saveProject } from './storage';
-import { fromGenre, generate } from './generate';
+import { GenOptions, fromGenre, generate } from './generate';
+import { GENRES, genre } from './genres';
+import { MOODS, mood, moodKey } from './moods';
 import { engine } from './engine';
 import { useS } from './store';
 import { Chord, chordName } from './theory/chords';
@@ -78,13 +80,25 @@ export function toggleLoop() { const s = S(); s.edit((d) => ({ ...d, loop: d.loo
 export function chordsToTrack(make: (notes: NoteEv[], d: Doc) => Doc['tracks'][number]) { const s = S(), notes = trackNotes(s.doc, chordsTrack()).map((n) => ({ ...n, id: uid() })); if (!notes.length) return s.say('Add a chord first.'); const t = make(notes, s.doc); s.edit((d) => ({ ...d, tracks: [...d.tracks, t] })); s.set({ track: t.id, notes: new Set(), focus: 'roll' }); s.say(`Copied chords to “${t.name}”`); }
 
 let roll: { base: Doc; made: Doc } | null = null;
+/** A roll starts a fresh idea when it writes new chords from the top. Otherwise "Any" leaves the song's key and tempo alone. */
+export const isFresh = (g: GenOptions) => g.chords && !g.append;
+/** Tempo the next roll will use, or null when a surprise style will decide. */
+export function nextBpm(d: Doc, g: GenOptions): number | null {
+  if (g.bpm != null) return g.bpm;
+  if (g.style === 'any') return isFresh(g) ? null : d.bpm;
+  return isFresh(g) && d.made?.style !== g.style ? genre(g.style)?.bpm ?? d.bpm : d.bpm;
+}
+const other = <T extends { id: string }>(l: T[], not?: string | null) => { const x = l.filter((y) => y.id !== not); return x[Math.floor(Math.random() * x.length)]; };
 /** Rolls a new idea. Rolling again without editing swaps the last idea out; each roll is its own undo step. */
 export function randomIdea() {
-  const s = S(), o = s.gen; if (!(o.chords || o.melody || o.bass || o.arp || o.drums)) return s.say('Tick at least one part to generate.');
-  const base = roll && roll.made === s.doc ? roll.base : s.doc;
-  const g = generate(base, { ...o, bpm: o.bpm ?? s.doc.bpm, key: o.key ?? keyOf(s.doc) }, { inv: s.nInv, oct: s.nOct, voicing: s.nVoicing, v: s.nVel });
-  s.edit(() => g.doc); roll = { base, made: g.doc }; s.set({ gen: { ...o, bpm: null, key: null }, clips: new Set(), notes: new Set() });
-  if (o.play) { engine.play(g.from); s.set({ playing: true }); } else engine.seek(g.from);
+  const s = S(), o = s.gen, d = s.doc; if (!(o.chords || o.melody || o.bass || o.arp || o.drums)) return s.say('Tick at least one part to generate.');
+  const base = roll && roll.made === d ? roll.base : d, fresh = isFresh(o), anyStyle = o.style === 'any' || !genre(o.style), g = anyStyle ? other(GENRES, d.made?.style) : genre(o.style)!;
+  const feel = o.mood === 'any' && fresh && !o.key ? other(MOODS, d.made?.mood) : mood(o.mood ?? 'any'), key = o.key ?? (o.mood === 'any' && fresh && feel ? moodKey(feel.id, keyOf(d)) : null) ?? keyOf(d);
+  const skip = anyStyle ? (['arp', 'drums'] as const).filter((p) => o[p] && !g[p]) : [];
+  const made = generate(base, { ...o, style: g.id, clear: skip, arp: o.arp && !skip.includes('arp'), drums: o.drums && !skip.includes('drums'), bpm: nextBpm(d, o) ?? g.bpm, key }, { inv: s.nInv, oct: s.nOct, voicing: s.nVoicing, v: s.nVel });
+  const doc: Doc = { ...made.doc, made: fresh ? { style: g.id, mood: feel?.id ?? null } : { style: g.id, mood: d.made?.mood ?? null } };
+  s.edit(() => doc); roll = { base, made: doc }; s.set({ gen: { ...o, bpm: anyStyle ? o.bpm : null, key: null }, clips: new Set(), notes: new Set() });
+  if (o.play) { engine.play(made.from); s.set({ playing: true }); } else engine.seek(made.from);
 }
 let sample: { made: Doc; before: Doc } | null = null;
 /** Opens a genre as its own project and plays it. Trying another before editing reuses that project, so samples don't pile up. */
@@ -94,7 +108,7 @@ export async function startGenre(id: string, bars: number, bpm?: number) {
   // With no browser storage the current song would be lost, so make this an undoable edit instead.
   if (s.saved === 'off') s.edit(() => doc); else s.load(doc);
   sample = { made: doc, before: again?.before ?? s.doc }; roll = null;
-  s.set({ gen: { ...s.gen, ...opts, bpm: null, key: null, mood: 'any' }, clips: new Set(), notes: new Set(), track: doc.tracks[0].id }); engine.play(0); s.set({ playing: true });
+  s.set({ gen: { ...s.gen, ...opts, bpm: null, key: null, mood: 'keep' }, clips: new Set(), notes: new Set(), track: doc.tracks[0].id }); engine.play(0); s.set({ playing: true });
 }
 /** Changes the song's tempo. On an untouched genre sample it still counts as untouched, so you can keep browsing. */
 export function setBpm(n: number) { const s = S(), keep = sample && s.doc === sample.made; s.edit((d) => ({ ...d, bpm: n })); if (keep && sample) sample = { ...sample, made: S().doc }; }

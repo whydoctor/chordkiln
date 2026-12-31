@@ -10,7 +10,7 @@ export interface NoteEv { id: string; p: number; t: number; d: number; v: number
 export interface Clip { id: string; d: number; root: string | null; q: string; bass: string | null; inv: number | null; voicing: Voicing; oct: number; v: number; custom: number[] | null }
 export interface Track { id: string; name: string; kind: 'chords' | 'notes' | 'drums'; color: string; inst: string; params: Params; vol: number; pan: number; mute: boolean; solo: boolean; ch: number; notes: NoteEv[]; /** Which generated part this track holds. */ role?: Role; /** The genre whose sound it was last given. */ style?: string }
 export type Role = 'melody' | 'bass' | 'arp' | 'drums'
-export interface Doc { schema: number; id: string; name: string; tonic: number; scale: string; bpm: number; num: number; den: number; smooth: boolean; bassNote: boolean; loop: { on: boolean; a: number; b: number }; clips: Clip[]; tracks: Track[] }
+export interface Doc { schema: number; id: string; name: string; tonic: number; scale: string; bpm: number; num: number; den: number; smooth: boolean; bassNote: boolean; loop: { on: boolean; a: number; b: number }; clips: Clip[]; tracks: Track[]; /** What the last generated idea was based on. */ made?: { style: string; mood: string | null } }
 
 let n = 0;
 export const uid = () => Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -162,7 +162,7 @@ export function parseDoc(raw: unknown): Doc {
   tracks.forEach((t, i) => { if (i && t.kind === 'chords') t.kind = 'notes'; });
   const clips = raw.clips.filter(isObj).map((c): Clip => ({ id: uid(), d: Math.round(num(c.d, 30, 1e6, PPQ * 4)), root: pc(c.root), q: quality(c.q).id, bass: pc(c.bass), inv: typeof c.inv === 'number' ? Math.round(num(c.inv, 0, 6, 0)) : null, voicing: ['close', 'open', 'drop2', 'wide', 'jazz'].includes(c.voicing) ? c.voicing : 'close', oct: Math.round(num(c.oct, 1, 7, 4)), v: num(c.v, 0.01, 1, 0.75), custom: Array.isArray(c.custom) && c.custom.length ? c.custom.filter((x: unknown) => typeof x === 'number').map((x: number) => Math.round(num(x, 21, 108, 60))) : null }));
   const lp = isObj(raw.loop) ? raw.loop : e.loop, a = Math.round(num(lp.a, 0, 1e7, 0));
-  return { schema: SCHEMA, id: str(raw.id, uid()), name: str(raw.name, 'Untitled'), tonic: Math.round(num(raw.tonic, 0, 11, 0)), scale: scaleIds(raw.scale), bpm: num(raw.bpm, 30, 300, 100), num: Math.round(num(raw.num, 1, 15, 4)), den: [2, 4, 8, 16].includes(raw.den) ? raw.den : 4, smooth: raw.smooth !== false, bassNote: !!raw.bassNote, loop: { on: !!lp.on, a, b: Math.max(a + 120, Math.round(num(lp.b, 0, 1e7, a + PPQ * 16))) }, clips, tracks };
+  return { schema: SCHEMA, id: str(raw.id, uid()), name: str(raw.name, 'Untitled'), tonic: Math.round(num(raw.tonic, 0, 11, 0)), scale: scaleIds(raw.scale), ...(isObj(raw.made) && typeof raw.made.style === 'string' ? { made: { style: raw.made.style.slice(0, 30), mood: typeof raw.made.mood === 'string' ? raw.made.mood.slice(0, 30) : null } } : {}), bpm: num(raw.bpm, 30, 300, 100), num: Math.round(num(raw.num, 1, 15, 4)), den: [2, 4, 8, 16].includes(raw.den) ? raw.den : 4, smooth: raw.smooth !== false, bassNote: !!raw.bassNote, loop: { on: !!lp.on, a, b: Math.max(a + 120, Math.round(num(lp.b, 0, 1e7, a + PPQ * 16))) }, clips, tracks };
 }
 import { scaleDef } from './theory/scales';
 const scaleIds = (x: unknown) => scaleDef(String(x)).id;

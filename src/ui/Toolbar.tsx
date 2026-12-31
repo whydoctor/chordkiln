@@ -3,7 +3,7 @@ import { engine } from '../engine';
 import { GENRES, genre } from '../genres';
 import { MOODS, fits, mood, moodKey } from '../moods';
 import { barTicks, beatTicks, keyOf, setKey, trackNotes } from '../model';
-import { exportFile, randomIdea, saveNow, stop, toggleLoop, togglePlay } from '../actions';
+import { exportFile, isFresh, nextBpm, randomIdea, saveNow, stop, toggleLoop, togglePlay } from '../actions';
 import { useS } from '../store';
 import { SCALES, pretty, tonicName } from '../theory/scales';
 import { IBtn, Icon, Menu, NumField } from './bits';
@@ -25,24 +25,31 @@ function Position() {
   return <output className="pos" ref={ref} title="Bar and beat" aria-label="Bar and beat" />;
 }
 export function Random({ panel }: { panel?: boolean }) {
-  const s = useS(), g = s.gen, d = s.doc, gr = genre(g.style), bpm = g.bpm ?? d.bpm, own = keyOf(d), k = g.key ?? own, newKey = k.tonic !== own.tonic || k.scale !== own.scale, m = mood(g.mood ?? 'any'), kn = (x: typeof k) => `${pretty(tonicName(x))} ${SCALES.find((y) => y.id === x.scale)!.name.replace(/ \(.*/, '').toLowerCase()}`, up = (x: Partial<typeof g>) => s.set({ gen: { ...g, ...x } });
-  const box = (k: 'chords' | 'melody' | 'bass' | 'arp' | 'drums' | 'play', n: string) => <label className="chk"><input id={'g-' + k} type="checkbox" checked={g[k]} onChange={(e) => up({ [k]: e.target.checked })} />{n}</label>;
-  return <div className={'rnd' + (panel ? ' big-r' : '')}><b>{panel ? 'New idea in ' : 'Random idea in '}{kn(k)}</b>
-    <div className="keys2"><button type="button" className="btn" title={m ? `Try a different ${m.name.toLowerCase()} key` : 'Try a different home note in the same scale'} onClick={() => up({ key: m ? moodKey(m.id, k) : { tonic: (k.tonic + 1 + Math.floor(Math.random() * 11)) % 12, scale: k.scale } })}>Another key</button>{newKey && <button type="button" className="btn" onClick={() => up({ key: null })}>Keep {kn(own)}</button>}</div>
-    <label className="len"><span>Style</span><select id="g-style" value={g.style} onChange={(e) => { const x = genre(e.target.value); up({ style: e.target.value, bpm: x?.bpm ?? null, ...(x ? { arp: !!x.arp, drums: !!x.drums } : {}) }); }}><option value="any">Any</option>{GENRES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-    <label className="len"><span>Mood</span><select id="g-mood" value={g.mood ?? 'any'} onChange={(e) => up({ mood: e.target.value, key: moodKey(e.target.value, k) })}><option value="any">Any</option>{MOODS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+  const s = useS(), g = s.gen, d = s.doc, gr = genre(g.style), m = mood(g.mood ?? 'any'), own = keyOf(d), fresh = isFresh(g), k = g.key ?? own, newKey = k.tonic !== own.tonic || k.scale !== own.scale, bpm = nextBpm(d, g);
+  const anyKey = g.mood === 'any' && fresh && !g.key, up = (x: Partial<typeof g>) => s.set({ gen: { ...g, ...x } }), got = d.made, gotStyle = got && genre(got.style), gotMood = got?.mood && fits(got.mood, own) ? mood(got.mood) : null;
+  const kn = (x: typeof k) => `${pretty(tonicName(x))} ${SCALES.find((y) => y.id === x.scale)!.name.replace(/ \(.*/, '').toLowerCase()}`;
+  const box = (id: 'chords' | 'melody' | 'bass' | 'arp' | 'drums' | 'play', n: string) => <label className="chk"><input id={'g-' + id} type="checkbox" checked={g[id]} onChange={(e) => up({ [id]: e.target.checked })} />{n}</label>;
+  return <div className={'rnd' + (panel ? ' big-r' : '')}><b>{panel ? 'New idea in ' : 'Random idea in '}{anyKey ? 'any key' : kn(k)}</b>
+    <div className="keys2"><button type="button" className="btn" title={m ? `Try a different ${m.name.toLowerCase()} key` : 'Pick a different home note in the same scale'} onClick={() => up(m ? { key: moodKey(m.id, k) } : { mood: 'keep', key: { tonic: (k.tonic + 1 + Math.floor(Math.random() * 11)) % 12, scale: k.scale } })}>Another key</button>{(newKey || anyKey) && <button type="button" className="btn" onClick={() => up({ key: null, ...(m ? {} : { mood: 'keep' }) })}>Keep {kn(own)}</button>}</div>
+    <label className="len"><span>Style</span><select id="g-style" value={gr ? g.style : 'any'} onChange={(e) => { const x = genre(e.target.value); up({ style: e.target.value, bpm: x?.bpm ?? null, arp: x ? !!x.arp : true, drums: x ? !!x.drums : true }); }}><option value="any">Any (surprise me)</option>{GENRES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+    <label className="len"><span>Mood</span><select id="g-mood" value={g.mood ?? 'any'} onChange={(e) => up({ mood: e.target.value, key: moodKey(e.target.value, k) })}><option value="any">Any (surprise me)</option><option value="keep">Keep the key I have</option>{MOODS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
     {m && !fits(m.id, k) && <small className="off">{kn(k)} isn’t a typical {m.name.toLowerCase()} key. That’s fine if you like it.</small>}
     {newKey && (g.append || !(g.chords && g.melody && g.bass && g.arp)) && <small>Anything you keep moves to {kn(k)} too.</small>}
-    <div className="len"><span>Tempo</span><NumField id="g-bpm" label="Tempo for this idea in beats per minute" value={bpm} min={30} max={300} onSet={(n) => up({ bpm: n })} /><span>BPM</span>
-      {gr && bpm !== gr.bpm && <button type="button" className="btn" onClick={() => up({ bpm: gr.bpm })}>Use {gr.bpm}</button>}{(!gr || bpm === gr.bpm) && bpm !== d.bpm && <button type="button" className="btn" onClick={() => up({ bpm: null })}>Keep {d.bpm}</button>}</div>
-    {gr && <small className={bpm < gr.range[0] || bpm > gr.range[1] ? 'off' : ''}>{bpm < gr.range[0] ? 'Slower than usual. ' : bpm > gr.range[1] ? 'Faster than usual. ' : ''}{gr.name} is usually {gr.range[0]}–{gr.range[1]} BPM.</small>}
-    {bpm !== d.bpm && <small>{g.append ? `This changes the whole song from ${d.bpm} to ${bpm} BPM.` : `Generate changes the song from ${d.bpm} to ${bpm} BPM.`}</small>}
+    <div className="len"><span>Tempo</span>{bpm === null ? <><span>Set by the style</span><button type="button" className="btn" onClick={() => up({ bpm: d.bpm })}>Set my own</button></> : <><NumField id="g-bpm" label="Tempo for this idea in beats per minute" value={bpm} min={30} max={300} onSet={(n) => up({ bpm: n })} /><span>BPM</span>
+      {gr && bpm !== gr.bpm && <button type="button" className="btn" onClick={() => up({ bpm: gr.bpm })}>Use {gr.bpm}</button>}{gr && bpm === gr.bpm && bpm !== d.bpm && <button type="button" className="btn" onClick={() => up({ bpm: d.bpm })}>Keep {d.bpm}</button>}{!gr && g.bpm != null && <button type="button" className="btn" onClick={() => up({ bpm: null })}>Let style pick</button>}</>}</div>
+    {gr && bpm !== null && <small className={bpm < gr.range[0] || bpm > gr.range[1] ? 'off' : ''}>{bpm < gr.range[0] ? 'Slower than usual. ' : bpm > gr.range[1] ? 'Faster than usual. ' : ''}{gr.name} is usually {gr.range[0]}–{gr.range[1]} BPM.</small>}
+    {g.append && bpm !== null && bpm !== d.bpm && <small>This changes the whole song from {d.bpm} to {bpm} BPM.</small>}
     <div className="len"><span>Length</span><NumField id="g-bars" label="Length in bars" value={g.bars} min={1} max={64} onSet={(n) => up({ bars: Math.round(n) })} /><span>bars</span></div>
     <div className="seg">{[1, 2, 4, 8, 16].map((n) => <button key={n} type="button" aria-label={`${n} bars`} aria-pressed={g.bars === n} onClick={() => up({ bars: n })}>{n}</button>)}</div>
     <div className="two">{box('chords', 'Chords')}{box('melody', 'Melody')}{box('bass', 'Bass')}{box('drums', 'Drums')}{box('arp', 'Arp or stabs')}</div>
     <select id="g-where" aria-label="Where to put it" value={g.append ? 'end' : 'all'} onChange={(e) => up({ append: e.target.value === 'end' })}><option value="all">Replace the ticked parts</option><option value="end">Add to the end of the song</option></select>
-    {box('play', 'Play it on repeat')}{gr && <label className="chk" title="Gives the ticked parts this genre’s instruments the first time you use it"><input id="g-sounds" type="checkbox" checked={g.sounds !== false} onChange={(e) => up({ sounds: e.target.checked })} />Use {gr.name.toLowerCase()} sounds</label>}
-    <button type="button" className="btn hot gen" onClick={(e) => { const d = e.currentTarget.querySelector('.ic'); d?.classList.remove('tumble'); void (d as SVGElement | null)?.getBoundingClientRect(); d?.classList.add('tumble'); randomIdea(); }}><Icon n="dice" />Generate</button>
+    {!fresh && (g.mood === 'any' || !gr) && <small>{g.append ? 'Adding to a song' : 'Keeping your chords'}, so “Any” leaves the key and tempo alone.</small>}
+    {box('play', 'Play it on repeat')}<label className="chk" title="Gives the ticked parts the style’s instruments the first time you use it"><input id="g-sounds" type="checkbox" checked={g.sounds !== false} onChange={(e) => up({ sounds: e.target.checked })} />Use {gr ? gr.name.toLowerCase() : 'the style’s'} sounds</label>
+    <div className="foot">
+    {gotStyle && <div className="got" role="status" key={gotStyle.id + gotMood?.id + d.tonic + d.scale}><small>You got</small><b>{gotStyle.name}{gotMood ? `, ${gotMood.name.toLowerCase()}` : ''}</b><span>{kn(own)}, {d.bpm} BPM</span>
+      {(!gr || g.mood === 'any') && <div>{!gr && <button type="button" className="btn" onClick={() => up({ style: gotStyle.id, bpm: d.bpm })}>Keep style</button>}{g.mood === 'any' && <button type="button" className="btn" onClick={() => up({ mood: 'keep', key: null })}>Keep key</button>}</div>}</div>}
+    <button type="button" className="btn hot gen" onClick={(e) => { const x = e.currentTarget.querySelector('.ic'); x?.classList.remove('tumble'); void (x as SVGElement | null)?.getBoundingClientRect(); x?.classList.add('tumble'); randomIdea(); }}><Icon n="dice" />Generate</button>
+    </div>
     <small>Press again for another. Undo brings back the one before.</small></div>;
 }
 export function Volume() { const s = useS(); return <label className="vol" title="Overall volume"><span>Volume</span><input id="master" aria-label="Overall volume" type="range" min={0} max={1} step={0.01} value={s.master} onChange={(e) => s.set({ master: +e.target.value })} /></label>; }
