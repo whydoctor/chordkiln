@@ -5,7 +5,7 @@ import { useS } from '../store';
 import { QUALITIES, analyze, chordName, chordNotes, explain, quality } from '../theory/chords';
 import { chroma, ivLabel, pretty, spell } from '../theory/scales';
 import { VOICINGS, Voicing } from '../theory/voicing';
-import { Field, IBtn, Slider } from './bits';
+import { Credit, Field, IBtn, Slider } from './bits';
 import { tint } from './theme';
 import { INV } from './Palette';
 import { Volume } from './Toolbar';
@@ -60,5 +60,5 @@ function TrackTab() {
 }
 export function Inspector() {
   const s = useS();
-  return <aside className="right panel" aria-label="Details"><div className="tabs" role="tablist"><button role="tab" aria-selected={s.rightTab === 'chord'} onClick={() => s.set({ rightTab: 'chord' })}>Chord</button><button role="tab" aria-selected={s.rightTab === 'track'} onClick={() => s.set({ rightTab: 'track' })}>Track</button></div><div className="body">{s.rightTab === 'chord' ? <ChordTab /> : <TrackTab />}</div></aside>;
+  return <aside className="right panel" aria-label="Details"><div className="tabs" role="tablist"><button role="tab" aria-selected={s.rightTab === 'chord'} onClick={() => s.set({ rightTab: 'chord' })}>Chord</button><button role="tab" aria-selected={s.rightTab === 'track'} onClick={() => s.set({ rightTab: 'track' })}>Track</button></div><div className="body">{s.rightTab === 'chord' ? <ChordTab /> : <TrackTab />}</div><Credit /></aside>;
 }
